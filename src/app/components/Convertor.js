@@ -1,33 +1,46 @@
-/**
- * In this file, we create a React component
- * which incorporates components provided by Material-UI.
- */
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
+import { Link } from "react-router-dom";
 
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
-import TextField from "@mui/material/TextField";
-
-import AutoCompleteSelectField from "./forms/AutoCompleteSelectField";
-
-import { Amount } from "./currency/Amount";
-
+import Button from "@mui/material/Button";
 import Container from "@mui/material/Container";
+import Divider from "@mui/material/Divider";
 import Stack from "@mui/material/Stack";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableRow from "@mui/material/TableRow";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+
+import {
+  calculateQuickConversion,
+  computeSavedConversions,
+} from "../utils/convertor";
+import { Amount } from "./currency/Amount";
+import AutoCompleteSelectField from "./forms/AutoCompleteSelectField";
 import LayoutFullWidth from "./layout/LayoutFullWidth";
 
 import "./Convertor.scss";
 
-export default function Convertor(props) {
-  const selectedCurrency = useSelector((state) => state.account.currency);
-  const lastCurrencyUsed = useSelector((state) =>
-    state.currencies.find((c) => c.id === state.user.lastCurrencyUsed)
+export default function Convertor() {
+  const selectedCurrencyId = useSelector((state) => state.account.currency);
+  const allCurrencies = useSelector((state) => state.currencies || []);
+  const defaultCurrency = useSelector((state) =>
+    state.currencies.find(
+      (c) =>
+        c.id === (state.user.lastCurrencyUsed || state.account.currency)
+    )
   );
-  const [currency, setCurrency] = useState(lastCurrencyUsed);
+
+  const [currency, setCurrency] = useState(defaultCurrency);
+  const [value, setValue] = useState("");
+  const [array, setArray] = useState(null);
+
+  const [targetCurrency, setTargetCurrency] = useState(null);
+  const [manualRate, setManualRate] = useState("");
 
   const rates = useSelector((state) =>
     state.changes && state.changes.chain[0]
@@ -41,56 +54,30 @@ export default function Convertor(props) {
   );
 
   const currencies = useSelector((state) =>
-    state.currencies.filter((currency) => {
+    state.currencies.filter((item) => {
       if (state.account && state.account.currencies) {
-        return state.account.currencies.indexOf(currency.id) != -1;
-      } else {
-        return currency.id == state.account.currency;
+        return state.account.currencies.indexOf(item.id) !== -1;
       }
+      return item.id === state.account.currency;
     })
   );
 
-  const setValueAndConvert = (value) => {
-    setValue(value.replace(",", "."));
-  };
-
-  const setCurrencyAndUpdate = (currency) => {
-    setCurrency(currency);
-  };
-
-  const [value, setValue] = useState("");
-  const [array, setArray] = useState(null);
+  useEffect(() => {
+    if (!currency && defaultCurrency) {
+      setCurrency(defaultCurrency);
+    }
+  }, [defaultCurrency, currency]);
 
   useEffect(() => {
-    if (value) {
-      const exchangedValues = [];
-      currencies
-        .filter((item) => item.id != currency.id)
-        .forEach((c) => {
-          if (rates && rates[currency.id] && rates[currency.id][c.id]) {
-            exchangedValues.push({
-              amount: rates[currency.id][c.id] * parseFloat(value),
-              currency: c,
-            });
-          } else if (
-            secondDegree &&
-            secondDegree[currency.id] &&
-            secondDegree[currency.id][c.id]
-          ) {
-            exchangedValues.push({
-              amount: secondDegree[currency.id][c.id] * parseFloat(value),
-              currency: c,
-            });
-          }
-        });
-      exchangedValues.sort((a, b) =>
-        a.currency.name > b.currency.name ? 1 : -1
-      );
-      setArray(exchangedValues);
-    } else {
-      setArray(null);
-    }
-  }, [value, currency]);
+    setArray(
+      computeSavedConversions(value, currency, currencies, rates, secondDegree)
+    );
+  }, [value, currency, currencies, rates, secondDegree]);
+
+  const targetOptions = allCurrencies.filter(
+    (item) => !currency || item.id !== currency.id
+  );
+  const quickResult = calculateQuickConversion(value, manualRate);
 
   return (
     <LayoutFullWidth>
@@ -108,9 +95,11 @@ export default function Convertor(props) {
                   slotProps={{
                     htmlInput: { lang: "en", inputMode: "decimal" },
                   }}
-                  onChange={(event) => setValueAndConvert(event.target.value)}
+                  onChange={(event) =>
+                    setValue(event.target.value.replace(",", "."))
+                  }
                   value={value}
-                  disabled={!selectedCurrency}
+                  disabled={!selectedCurrencyId}
                   fullWidth
                   autoFocus={true}
                   margin="normal"
@@ -119,10 +108,10 @@ export default function Convertor(props) {
                   label="Currency"
                   value={currency}
                   values={currencies || []}
-                  disabled={!selectedCurrency || !currencies}
-                  onChange={(currency) => {
-                    if (currency) {
-                      setCurrencyAndUpdate(currency);
+                  disabled={!selectedCurrencyId || !currencies}
+                  onChange={(selected) => {
+                    if (selected) {
+                      setCurrency(selected);
                     }
                   }}
                   maxHeight={400}
@@ -133,30 +122,132 @@ export default function Convertor(props) {
           </form>
         </header>
 
-        {array && (
-          <div className="content">
-            <Table>
-              <TableBody>
-                {array &&
-                  array.map((convertion) => {
-                    return (
-                      <TableRow key={convertion.currency.id}>
-                        <TableCell align="right" style={{ width: "50%" }}>
-                          <Amount
-                            value={convertion.amount}
-                            currency={convertion.currency}
-                          />
-                        </TableCell>
-                        <TableCell style={{ width: "50%" }}>
-                          {convertion.currency.name}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-              </TableBody>
-            </Table>
-          </div>
-        )}
+        <div className="content">
+          <Container sx={{ py: 3 }}>
+            {!value && (
+              <Alert severity="info" sx={{ mb: 3 }}>
+                Enter an amount above to convert using your saved exchange rates
+                or simulate a quick manual rate below.
+              </Alert>
+            )}
+
+            {value && array && array.length > 0 && (
+              <Table sx={{ mb: 3 }}>
+                <TableBody>
+                  {array.map((conversion) => (
+                    <TableRow key={conversion.currency.id}>
+                      <TableCell align="right" style={{ width: "45%" }}>
+                        <Amount
+                          value={conversion.amount}
+                          currency={conversion.currency}
+                        />
+                      </TableCell>
+                      <TableCell style={{ width: "55%" }}>
+                        <Typography variant="body1">
+                          {conversion.currency.name}
+                        </Typography>
+                        {currency && (
+                          <Typography variant="caption" color="text.secondary">
+                            {`1 ${currency.code} = ${Number(conversion.rate).toFixed(4)} ${conversion.currency.code}`}
+                          </Typography>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+
+            {value && array && array.length === 0 && (
+              <Alert
+                severity="warning"
+                sx={{ mb: 3 }}
+                action={
+                  <Button
+                    component={Link}
+                    to="/changes"
+                    color="inherit"
+                    size="small"
+                  >
+                    Go to Changes
+                  </Button>
+                }
+              >
+                No saved exchange rates found for this currency. Add a rate in
+                Changes or use the quick simulator below.
+              </Alert>
+            )}
+
+            <Divider sx={{ my: 2 }} />
+
+            <Box sx={{ mt: 2 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+                Quick Manual Conversion
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                Simulate a conversion instantly with a custom exchange rate
+                (offline, without saving to history).
+              </Typography>
+
+              <Stack
+                direction={{ xs: "column", sm: "row" }}
+                spacing={2}
+                alignItems="center"
+              >
+                <AutoCompleteSelectField
+                  label="Target currency"
+                  value={targetCurrency}
+                  values={targetOptions}
+                  disabled={!selectedCurrencyId}
+                  onChange={(selected) => {
+                    if (selected) {
+                      setTargetCurrency(selected);
+                    }
+                  }}
+                  maxHeight={400}
+                  margin="normal"
+                />
+                <TextField
+                  label="Exchange rate (e.g. 0.20)"
+                  slotProps={{
+                    htmlInput: { lang: "en", inputMode: "decimal" },
+                  }}
+                  onChange={(event) =>
+                    setManualRate(event.target.value.replace(",", "."))
+                  }
+                  value={manualRate}
+                  disabled={!selectedCurrencyId}
+                  fullWidth
+                  margin="normal"
+                />
+              </Stack>
+
+              {targetCurrency && quickResult !== null && (
+                <Box
+                  sx={{
+                    mt: 2,
+                    p: 2,
+                    border: "1px solid var(--divider-color)",
+                    borderRadius: 1,
+                    textAlign: "center",
+                  }}
+                >
+                  <Typography variant="caption" color="text.secondary">
+                    Converted result
+                  </Typography>
+                  <Typography variant="h5" sx={{ mt: 0.5 }}>
+                    <Amount value={quickResult} currency={targetCurrency} />
+                  </Typography>
+                  {currency && (
+                    <Typography variant="caption" color="text.secondary">
+                      {`Rate applied: 1 ${currency.code} = ${manualRate} ${targetCurrency.code}`}
+                    </Typography>
+                  )}
+                </Box>
+              )}
+            </Box>
+          </Container>
+        </div>
       </Box>
     </LayoutFullWidth>
   );
