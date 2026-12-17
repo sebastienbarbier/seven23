@@ -82,7 +82,6 @@ export default function Layout(props) {
     if (
       nbAccount >= 1 &&
       !window.location.pathname.startsWith("/resetpassword") &&
-      !window.location.pathname.startsWith("/settings/subscription") &&
       !window.location.pathname.startsWith("/reset") &&
       !window.location.pathname.startsWith("/logout")
     ) {

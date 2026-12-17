@@ -13,8 +13,6 @@ import Typography from "@mui/material/Typography";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 
-import { Amount } from "../currency/Amount";
-
 import LinearProgress from "@mui/material/LinearProgress";
 
 import List from "@mui/material/List";
@@ -23,7 +21,6 @@ import ListSubheader from "@mui/material/ListSubheader";
 import EmailIcon from "@mui/icons-material/Email";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
 
-import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
 import DoNotDisturbAltIcon from "@mui/icons-material/DoNotDisturbAlt";
 
 import { pink } from "@mui/material/colors";
@@ -42,7 +39,6 @@ export default function SignInSignUp(props) {
   const dispatch = useDispatch();
 
   const server = useSelector((state) => state.server);
-  const currencies = useSelector((state) => state.currencies);
   const isLoading = useSelector((state) => state.state.isConnecting);
   const isConnected = useSelector((state) => state.server.isConnected);
 
@@ -168,78 +164,6 @@ export default function SignInSignUp(props) {
                     <strong>sync your data with encryption</strong> between{" "}
                     <strong>multiple devices</strong>.
                   </Typography>
-
-                  <div style={{ width: "100%" }}>
-                    {!isLoading && !!server.stripe_prices && (
-                      <Typography variant="caption">Pricing</Typography>
-                    )}
-                    {!isLoading &&
-                      server.stripe_prices &&
-                      server.stripe_prices
-                        .sort((a, b) => a.price > b.price)
-                        .map((product, i) => (
-                          <>
-                            <div className="pricing" key={product.pk}>
-                              <p className="price">
-                                {product.currency == "EUR" && (
-                                  <>
-                                    <Amount
-                                      value={product.price}
-                                      currency={currencies.find(
-                                        (c) => c.id == 1
-                                      )}
-                                    />
-                                  </>
-                                )}
-
-                                {product.currency != "EUR" && (
-                                  <>
-                                    <p>
-                                      {product.price} {product.currency}
-                                    </p>
-                                  </>
-                                )}
-                              </p>
-                              <p className="duration">
-                                {product.duration} months
-                              </p>
-                            </div>
-                          </>
-                        ))}
-                  </div>
-
-                  {isLoading && <span className="loading w220" />}
-
-                  {server.saas &&
-                    !isLoading &&
-                    (server.trial_period ? (
-                      <Typography
-                        sx={{
-                          display: "flex",
-                          width: "100%",
-                          justifyContent: "center",
-                          verticalAlign: "bottom",
-                          pt: 2,
-                        }}
-                      >
-                        <CheckCircleOutlinedIcon
-                          sx={{ mr: 2 }}
-                          color="success"
-                        />{" "}
-                        <strong>{server.trial_period} days trial period</strong>
-                        ,{" "}
-                        <em style={{ marginLeft: 2 }}>no credit card needed</em>
-                        .
-                      </Typography>
-                    ) : (
-                      <p style={{ display: "flex", verticalAlign: "bottom" }}>
-                        <DoNotDisturbAltIcon
-                          style={{ marginRight: 10, marginTop: -2 }}
-                          sx={{ color: pink[500] }}
-                        />{" "}
-                        No trial period.
-                      </p>
-                    ))}
 
                   {!isLoading && is_account_creation_disabled && (
                     <>

@@ -32,9 +32,9 @@ describe("url utils", () => {
     });
 
     it("accepts paths without a leading slash", () => {
-      expect(joinServerUrl("http://localhost:8000/", "api/v1/debitscredits")).toBe(
-        "http://localhost:8000/api/v1/debitscredits"
-      );
+      expect(
+        joinServerUrl("http://localhost:8000/", "api/v1/debitscredits")
+      ).toBe("http://localhost:8000/api/v1/debitscredits");
     });
   });
 });

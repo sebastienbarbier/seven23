@@ -9,7 +9,7 @@ Cypress.Commands.add("deleteUserWithApi", (user) => {
     return cy.request({
       url: `${Cypress.config("host")}/api/v1/user/delete`, // assuming you've exposed a seeds route
       method: "DELETE",
-      headers: { Authorization: "Token " + Cypress.env('token')},
+      headers: { Authorization: "Token " + Cypress.expose('token')},
       body: {
         password: user.password,
       },
