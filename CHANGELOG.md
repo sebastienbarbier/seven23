@@ -21,6 +21,29 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog-emoji/master/CHANGELOG.md
 -->
 
+## [2.3.0] - 2026-12-17
+
+### 🛠 Improvements
+
+- Update all npm dependencies to their latest versions, including TypeScript 7, Cypress 16, Sass 2, Sentry 11, react-dropzone 20, React 19.3 and Material UI 9.6
+- Keep Babel on version 7 (latest 7.29.x) because the service worker build in Workbox is not compatible with Babel 8 yet
+- Add an explicit d3-transition import so the dashboard chart animations keep working with the updated d3 packages
+- Update the Cypress tests for Cypress 16, which removed `Cypress.env()`
+
+### 📚 Documentation
+
+- Refresh the docs requirements, remove unused packages such as PyMySQL and pylint, and build the docs with Python 3.12
+
+### 🔒 Security
+
+- Regenerate package-lock.json to clear known vulnerabilities in transitive dependencies
+- Pin GitHub Actions to commit SHAs
+
+### 🏗 Chore
+
+- Group Dependabot updates weekly and send them to develop, including pip and GitHub Actions updates
+- Apply Prettier formatting to `src/app/utils/url.test.js`
+
 ## [2.2.1] - 2026-08-04
 
 ### 🐛 Bug Fixes
