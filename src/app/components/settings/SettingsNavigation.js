@@ -18,7 +18,6 @@ import AccountBoxIcon from "@mui/icons-material/AccountBox";
 import AccountTreeIcon from "@mui/icons-material/AccountTree";
 import MoneyIcon from "@mui/icons-material/AttachMoney";
 import CloudQueueIcon from "@mui/icons-material/CloudQueue";
-import CreditCard from "@mui/icons-material/CreditCard";
 import DeveloperModeIcon from "@mui/icons-material/DeveloperMode";
 import ImportExport from "@mui/icons-material/ImportExport";
 import KeyboardArrowRight from "@mui/icons-material/KeyboardArrowRight";
@@ -76,12 +75,6 @@ export default function SettingsNavigation(props) {
       url: "/settings/security/",
       subtitle: "Encryption key",
       icon: <Lock />,
-    },
-    SUBSCRIPTION: {
-      title: "Subscription",
-      url: "/settings/subscription/",
-      subtitle: "Payment, invoice, and extend",
-      icon: <CreditCard />,
     },
     IMPORT_EXPORT: {
       title: "Import / Export",
@@ -188,7 +181,6 @@ export default function SettingsNavigation(props) {
             {drawListItem(SETTINGS.PROFILE)}
             {drawListItem(SETTINGS.SERVER)}
             {drawListItem(SETTINGS.SECURITY)}
-            {server.saas ? drawListItem(SETTINGS.SUBSCRIPTION) : ""}
             <ListItem
               button
               onClick={() => handleLogout()}

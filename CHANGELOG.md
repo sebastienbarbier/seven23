@@ -30,6 +30,10 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 - Add an explicit d3-transition import so the dashboard chart animations keep working with the updated d3 packages
 - Update the Cypress tests for Cypress 16, which removed `Cypress.env()`
 
+### 🗑 Removed
+
+- Remove the subscription panel and all SaaS, Stripe and payment code, now that the server is free for everyone. The app no longer shows subscription, trial, pricing or expired messages, and no longer calls the removed Stripe endpoints. The `saas` and `subscription` keys and the profile `valid_until` date are simply ignored, so older self-hosted servers keep working
+
 ### 📚 Documentation
 
 - Refresh the docs requirements, remove unused packages such as PyMySQL and pylint, and build the docs with Python 3.12

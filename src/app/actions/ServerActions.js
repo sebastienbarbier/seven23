@@ -120,63 +120,6 @@ const ServerActions = {
     };
   },
 
-  subscribe: (price) => {
-    return (dispatch, getState) => {
-      return axios({
-        url: "/api/v1/stripe/session",
-        method: "get",
-        headers: {
-          Authorization: "Token " + getState().user.token,
-        },
-        params: {
-          price_id: price.pk,
-          success_url: window.location.href,
-          cancel_url: window.location.href,
-        },
-      })
-        .then((response) => {
-          return Promise.resolve(response.data.session_id.url);
-        })
-        .catch(function (ex) {
-          console.error(ex);
-          dispatch({
-            type: SNACKBAR,
-            snackbar: {
-              message: "Subscription failed. Please try again later.",
-            },
-          });
-        });
-    };
-  },
-
-  manageSubscription: (price) => {
-    return (dispatch, getState) => {
-      return axios({
-        url: "/api/v1/stripe/session",
-        method: "get",
-        headers: {
-          Authorization: "Token " + getState().user.token,
-        },
-        params: {
-          return_url: window.location.href,
-        },
-      })
-        .then((response) => {
-          return Promise.resolve(response.data.session_id.url);
-        })
-        .catch(function (ex) {
-          console.error(ex);
-          dispatch({
-            type: SNACKBAR,
-            snackbar: {
-              message:
-                "Opening the subscription manager failed. Please try again later.",
-            },
-          });
-        });
-    };
-  },
-
   sync: (force = false) => {
     return (dispatch, getState) => {
       if (!force && !getState().server.isLogged) {
@@ -278,18 +221,7 @@ const ServerActions = {
           message: exception ? exception.statusText : "",
         });
 
-        if (
-          getState().user &&
-          getState().user.profile &&
-          new Date(getState().user.profile.valid_until) < new Date()
-        ) {
-          dispatch({
-            type: SNACKBAR,
-            snackbar: {
-              message: "Sync failed because of expired subscription",
-            },
-          });
-        } else if (!exception) {
+        if (!exception) {
           dispatch({
             type: SNACKBAR,
             snackbar: {

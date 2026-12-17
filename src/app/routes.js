@@ -39,7 +39,6 @@ import SecuritySettings from "./components/settings/SecuritySettings";
 import ServerSettings from "./components/settings/ServerSettings";
 import SignInSignUp from "./components/settings/SignInSignUp";
 import SocialNetworksSettings from "./components/settings/SocialNetworksSettings";
-import SubscriptionSettings from "./components/settings/SubscriptionSettings";
 import ThemeSettings from "./components/settings/ThemeSettings";
 
 import GuardHasAccount from "./components/guards/GuardHasAccount";
@@ -366,16 +365,6 @@ const routes = [
             element: (
               <GuardHasAccount>
                 <SecuritySettings />
-              </GuardHasAccount>
-            ),
-          },
-          {
-            path: "subscription",
-            title: "Subscription",
-            back: "/settings",
-            element: (
-              <GuardHasAccount>
-                <SubscriptionSettings />
               </GuardHasAccount>
             ),
           },

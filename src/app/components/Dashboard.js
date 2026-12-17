@@ -26,8 +26,6 @@ import ChangeRateUnknownAlert from "./alerts/ChangeRateUnknownAlert";
 import KeyVerified from "./alerts/KeyVerified";
 import MigrateToCloud from "./alerts/MigrateToCloud";
 import NewVersionAvailable from "./alerts/NewVersionAvailable";
-import SubscriptionExpireSoon from "./alerts/SubscriptionExpireSoon";
-import SubscriptionExpired from "./alerts/SubscriptionExpired";
 
 import BalanceComponent from "./dashboard/BalanceComponent";
 import TrendsComponent from "./dashboard/TrendsComponent";
@@ -86,7 +84,6 @@ export default function Dashboard(props) {
     }
   }, [transactions]);
 
-  const valid_until = useSelector((state) => state.user?.profile?.valid_until);
   // Alert states
   const [messages, setMessages] = useState([]); // List of component to display
 
@@ -103,24 +100,10 @@ export default function Dashboard(props) {
     (state) => statistics?.stats?.hasUnknownAmount
   );
 
-  // When valid until change we check if user needs to be alerted about his subscription
+  // Build the list of alerts to display on the dashboard
   useEffect(() => {
     const newMessages = [];
 
-    if (valid_until && server.saas == true) {
-      if (new Date(valid_until) < new Date()) {
-        newMessages.push(<SubscriptionExpired />);
-      } else if (
-        moment(valid_until).diff(new Date(), "days") < 7 &&
-        !server?.subscription?.is_active
-      ) {
-        newMessages.push(
-          <SubscriptionExpireSoon
-            valid_until_moment={valid_until ? moment(valid_until) : null}
-          />
-        );
-      }
-    }
     show_update_alert && newMessages.push(<NewVersionAvailable />);
     show_migration_alert && newMessages.push(<MigrateToCloud />);
     show_save_key_alert && newMessages.push(<KeyVerified />);
@@ -128,7 +111,6 @@ export default function Dashboard(props) {
 
     setMessages(newMessages);
   }, [
-    valid_until,
     show_update_alert,
     show_migration_alert,
     show_save_key_alert,
