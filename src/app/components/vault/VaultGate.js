@@ -13,6 +13,7 @@ import { useDispatch, useSelector } from "react-redux";
 
 import UserActions from "../../actions/UserActions";
 import VaultActions, { cipherUnlocksData } from "../../actions/VaultActions";
+import { QrScanner } from "./KeyTransfer";
 import { UPDATE_ENCRYPTION } from "../../constants";
 import { generateMasterCipher, generateRecoveryKey } from "../../vault/crypto";
 import { passkeyPrfAvailable } from "../../vault/passkey";
@@ -305,6 +306,7 @@ function UnlockScreen({ slots, onDone }) {
   const [recovery, setRecovery] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const passkeys = slots.filter((slot) => slot.kind === "passkey_prf");
   const passphrases = slots.filter((slot) => slot.kind === "passphrase");
   const recoveries = slots.filter((slot) => slot.kind === "recovery_key");
@@ -344,6 +346,26 @@ function UnlockScreen({ slots, onDone }) {
       });
   };
 
+  const acceptQr = (cipher) => {
+    setBusy(true);
+    setError("");
+    cipherUnlocksData(cipher)
+      .then((result) => {
+        if (!result.ok) {
+          setBusy(false);
+          setScanning(false);
+          setError("That key does not open your vault.");
+          return;
+        }
+        succeed(cipher, undefined);
+      })
+      .catch(() => {
+        setBusy(false);
+        setScanning(false);
+        setError("The key could not be checked.");
+      });
+  };
+
   return (
     <Stack spacing={2}>
       <Typography variant="h5">Unlock this device</Typography>
@@ -352,6 +374,21 @@ function UnlockScreen({ slots, onDone }) {
         stays on the device, including across token refreshes.
       </Typography>
       {error && <Alert severity="error">{error}</Alert>}
+      {scanning ? (
+        <QrScanner onResult={acceptQr} onCancel={() => setScanning(false)} />
+      ) : (
+        <Button
+          variant="outlined"
+          disabled={busy}
+          onClick={() => {
+            setError("");
+            setScanning(true);
+          }}
+          id="cy_scan_key_qr"
+        >
+          Scan QR code
+        </Button>
+      )}
       {passkeys.map((slot) => (
         <Button
           key={slot.id}

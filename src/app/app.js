@@ -100,7 +100,7 @@ root.render(
   </React.StrictMode>
 );
 
-// expose store when run in Cypress
-if (window.Cypress) {
+// expose store when run in Cypress or an automated browser check
+if (window.Cypress || navigator.webdriver) {
   window.appStore = store;
 }

@@ -30,7 +30,7 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 - API calls use `Authorization: Bearer` and refresh a short-lived access token in the background, including a retry after a 401
 - Zero-knowledge vault: the master encryption key is wrapped in the browser (AES-GCM) into a recovery key, an optional passkey (WebAuthn PRF), and an optional vault passphrase (PBKDF2-SHA256). The server only stores the wrapped key. Once a device is unlocked, the key stays on that device
 - Existing encrypted data can be opened with the old password or the saved v1 encryption key and wrapped without re-encrypting transactions
-- Settings can back up the recovery key, add or remove passkeys, and set or change the vault passphrase
+- Settings can back up the recovery key, add or remove passkeys, and set or change the vault passphrase. An unlocked device can show a short-lived QR code so another signed-in device can scan the same key. The code stays in the browser.
 - Profile updates sync the first name to Shellui Identity when that call is supported. Deleting an account removes Seven23 data and the Shellui account, and explains a recent sign-in requirement or a last-owner refusal
 - Company owners and staff get a link to the Shellui admin URL from `GET /api/init`
 - Self-hosted servers: `GET /api/init` supplies `shellui.identity_url`, `shellui.company_id` (optional), and `shellui.admin_url`. Switching server reloads the host with that identity

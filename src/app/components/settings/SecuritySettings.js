@@ -25,6 +25,7 @@ import {
 } from "../../vault/device";
 import { generateRecoveryKey } from "../../vault/crypto";
 import { passkeyPrfAvailable } from "../../vault/passkey";
+import { LinkDeviceButton } from "../vault/KeyTransfer";
 
 export default function SecuritySettings() {
   const dispatch = useDispatch();
@@ -305,6 +306,7 @@ export default function SecuritySettings() {
           Save passphrase
         </Button>
       </Stack>
+      <LinkDeviceButton cipher={cipher} />
       <a id="downloadAnchorElem"></a>
     </Container>
   );
