@@ -1,0 +1,1 @@
+class n{constructor(){}}function r(){return Promise.reject(new Error("On-device AI is not included in Seven23."))}function i(){return Promise.reject(new Error("On-device AI is not included in Seven23."))}export{r as CreateMLCEngine,i as CreateWebWorkerMLCEngine,n as WebWorkerMLCEngineHandler};
