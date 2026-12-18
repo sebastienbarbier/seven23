@@ -1,4 +1,5 @@
 import axios from "axios";
+import { attachTokenRefresh } from "../shell/session";
 
 import {
   ACCOUNTS_CREATE_REQUEST,
@@ -25,6 +26,7 @@ import TransactionActions from "./TransactionActions";
 const worker = new Worker(
   new URL("../workers/Accounts.worker.js", import.meta.url)
 );
+attachTokenRefresh(worker);
 
 var AccountsActions = {
   sync: () => {
@@ -33,7 +35,7 @@ var AccountsActions = {
         url: "/api/v1/accounts",
         method: "get",
         headers: {
-          Authorization: "Token " + getState().user.token,
+          Authorization: "Bearer " + getState().user.token,
         },
       })
         .then(function (response) {
@@ -93,7 +95,7 @@ var AccountsActions = {
             url: "/api/v1/accounts",
             method: "POST",
             headers: {
-              Authorization: "Token " + getState().user.token,
+              Authorization: "Bearer " + getState().user.token,
             },
             data: account,
           })
@@ -129,7 +131,7 @@ var AccountsActions = {
             url: "/api/v1/accounts/" + account.id,
             method: "PATCH",
             headers: {
-              Authorization: "Token " + getState().user.token,
+              Authorization: "Bearer " + getState().user.token,
             },
             data: account,
           })
@@ -212,7 +214,7 @@ var AccountsActions = {
                   url: "/api/v1/accounts/" + account.id,
                   method: "DELETE",
                   headers: {
-                    Authorization: "Token " + getState().user.token,
+                    Authorization: "Bearer " + getState().user.token,
                   },
                 })
                   .then((response) => {

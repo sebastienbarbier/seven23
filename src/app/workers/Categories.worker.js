@@ -1,4 +1,7 @@
 import axios from "axios";
+import { installWorkerAuth } from "../api/workerAuth";
+
+installWorkerAuth();
 import {
   CATEGORIES_EXPORT,
   CATEGORIES_READ_REQUEST,
@@ -196,7 +199,7 @@ onmessage = function (event) {
         url: joinServerUrl(url, "/api/v1/categories"),
         method: "get",
         headers: {
-          Authorization: "Token " + token,
+          Authorization: "Bearer " + token,
         },
       })
         .then(function (response) {
@@ -242,7 +245,7 @@ onmessage = function (event) {
                         url: joinServerUrl(url, "/api/v1/categories"),
                         method: "PATCH",
                         headers: {
-                          Authorization: "Token " + token,
+                          Authorization: "Bearer " + token,
                         },
                         data: categories,
                       })

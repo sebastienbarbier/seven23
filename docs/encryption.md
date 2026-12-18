@@ -8,10 +8,14 @@ The project uses the recommended [`panva/jose`](https://github.com/panva/jose) l
 
 ## Secret Key
 
-The secret key is generated from the password of the user thanks to the [MD5 message-digest algorithm](https://en.wikipedia.org/wiki/MD5). The main purpose here is to allow users to store they secret key without storing their password.
+The master encryption key (the `cipher` string passed to `encryption.key`) is generated in the browser for new vaults. Existing data keeps the previous key, including the MD5 of the old password, so nothing is re-encrypted.
+
+That key is wrapped with AES-GCM before it is sent to the server. Wrapping keys come from a recovery key, a vault passphrase (PBKDF2-SHA256), or a passkey (WebAuthn PRF). The server stores the wrapped key, salt, and IV only. It never receives the master key.
+
+Once a device has unwrapped the key, the key stays in local storage on that device. A later sign-in or access-token refresh does not ask for it again.
 
 :::{note}
-Forgetting your password will also provoke a lost of the ecnryption key. It is so recommanded to store as a backup the MD5 version of your secret key.
+Save the recovery key. Without a recovery key, a passkey, or the vault passphrase, the encryption key cannot be restored.
 :::
 
 ## JWK

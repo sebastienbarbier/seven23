@@ -18,6 +18,7 @@ import AccountBoxIcon from "@mui/icons-material/AccountBox";
 import AccountTreeIcon from "@mui/icons-material/AccountTree";
 import MoneyIcon from "@mui/icons-material/AttachMoney";
 import CloudQueueIcon from "@mui/icons-material/CloudQueue";
+import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
 import DeveloperModeIcon from "@mui/icons-material/DeveloperMode";
 import ImportExport from "@mui/icons-material/ImportExport";
 import KeyboardArrowRight from "@mui/icons-material/KeyboardArrowRight";
@@ -109,6 +110,10 @@ export default function SettingsNavigation(props) {
   };
 
   const server = useSelector((state) => state.server);
+  const isStaff = useSelector((state) => state.user.isStaff);
+  const isCompanyOwner = useSelector((state) => state.user.isCompanyOwner);
+  const adminUrl =
+    (server.shellui && server.shellui.admin_url) || "https://admin.shellui.com";
 
   const [page, setPage] = useState(
     SETTINGS[
@@ -181,6 +186,23 @@ export default function SettingsNavigation(props) {
             {drawListItem(SETTINGS.PROFILE)}
             {drawListItem(SETTINGS.SERVER)}
             {drawListItem(SETTINGS.SECURITY)}
+            {(isStaff || isCompanyOwner) && (
+              <ListItem
+                button
+                component="a"
+                href={adminUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <ListItemIcon>
+                  <AdminPanelSettingsIcon />
+                </ListItemIcon>
+                <ListItemText
+                  primary="Shellui admin"
+                  secondary="Organization, members, and sign-in"
+                />
+              </ListItem>
+            )}
             <ListItem
               button
               onClick={() => handleLogout()}

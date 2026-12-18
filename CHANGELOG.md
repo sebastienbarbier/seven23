@@ -21,6 +21,31 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog-emoji/master/CHANGELOG.md
 -->
 
+## [3.0.0] - 2026-12-18
+
+### ✨ Feature
+
+- Sign in with Shellui (email magic link and GitHub, with Apple, Microsoft, and Google ready when the company enables them) inside a fullscreen `@shellui/core` host. Seven23 keeps its own interface, with no Shellui sidebar or top bar
+- API calls use `Authorization: Bearer` and refresh a short-lived access token in the background, including a retry after a 401
+- Zero-knowledge vault: the master encryption key is wrapped in the browser (AES-GCM) into a recovery key, an optional passkey (WebAuthn PRF), and an optional vault passphrase (PBKDF2-SHA256). The server only stores the wrapped key. Once a device is unlocked, the key stays on that device
+- Existing encrypted data can be opened with the old password or the saved v1 encryption key and wrapped without re-encrypting transactions
+- Settings can back up the recovery key, add or remove passkeys, and set or change the vault passphrase
+- Profile updates sync the first name to Shellui Identity when that call is supported. Deleting an account removes Seven23 data and the Shellui account, and explains a recent sign-in requirement or a last-owner refusal
+- Company owners and staff get a link to the Shellui admin URL from `GET /api/init`
+- Self-hosted servers: `GET /api/init` supplies `shellui.identity_url`, `shellui.company_id` (optional), and `shellui.admin_url`. Switching server reloads the host with that identity
+
+### 🚨 Changed
+
+- Breaks compatibility with Seven23 server v1 and v2 token authentication. Cloud sync requires a v3 server and Shellui Identity
+
+### 🗑 Removed
+
+- Username and password sign-in, including `/password/reset`, `/resetpassword`, and the username and password fields in settings. Local on-device accounts still work without an account
+
+### 📚 Documentation
+
+- Self-hosting now describes running Seven23 next to Shellui Identity with Docker Compose
+
 ## [2.3.0] - 2026-12-17
 
 ### 🛠 Improvements

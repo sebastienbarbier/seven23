@@ -16,7 +16,7 @@ Cypress.Commands.add("createUserWithApi", (user, account, ignoreCreateAccount = 
     .its("body")
     .then((body) => {
       Cypress.expose('token', body.key)
-      cy.visit("/");
+      cy.visit("/app/index.html");
       // Setup test.seven23.io
       // cy.get('[href="/select-account-type"]').click();
       // cy.get('[href="/server"]').click();

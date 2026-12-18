@@ -25,7 +25,7 @@ export default function GetStarted(props) {
     if (isLogged && !hasAccount) {
       navigate("/create-account");
     }
-  }, []);
+  }, [isLogged, hasAccount]);
 
   return (
     <>

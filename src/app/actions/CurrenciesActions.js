@@ -14,7 +14,7 @@ var CurrenciesActions = {
             url: "/api/v1/currencies",
             method: "get",
             headers: {
-              Authorization: "Token " + getState().user.token,
+              Authorization: "Bearer " + getState().user.token,
             },
           })
             .then(function (response) {

@@ -5,7 +5,7 @@
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";
 
-import { RouterProvider, createBrowserRouter } from "react-router-dom";
+import { RouterProvider, createHashRouter } from "react-router-dom";
 import { Workbox } from "workbox-window";
 import routes from "./routes";
 
@@ -40,7 +40,7 @@ export const Main = () => {
   useEffect(() => {
     // Connect with workbox to display snackbar when update is available.
     if (process.env.NODE_ENV != "development" && "serviceWorker" in navigator) {
-      const workbox = new Workbox("/service-worker.js");
+      const workbox = new Workbox("/app/service-worker.js");
 
       workbox.addEventListener("installed", (event) => {
         // isUpdate means a new SW has been created from a newest version
@@ -64,7 +64,7 @@ export const Main = () => {
 
   return (
     <ThemeProvider theme={theme}>
-      <RouterProvider router={createBrowserRouter(routes)} />
+      <RouterProvider router={createHashRouter(routes)} />
     </ThemeProvider>
   );
 };

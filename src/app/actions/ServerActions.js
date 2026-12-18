@@ -22,6 +22,8 @@ import ChangesActions from "./ChangeActions";
 import CurrenciesActions from "./CurrenciesActions";
 import TransactionsActions from "./TransactionActions";
 import UserActions from "./UserActions";
+import { resolveShellui } from "../shell/config";
+import { publishServerUrl } from "../shell/hostServer";
 import { normalizeServerUrl } from "../utils/url";
 
 // Shared server process between init and connect.
@@ -38,6 +40,8 @@ const processData = (server, url = API_DEFAULT_URL) => {
   } else {
     server.isOfficial = false;
   }
+  server.shellui = resolveShellui(server.shellui);
+  publishServerUrl(server.url);
   return server;
 };
 
@@ -60,7 +64,7 @@ const ServerActions = {
         method: "get",
         headers: getState().user?.token
           ? {
-              Authorization: "Token " + getState().user.token,
+              Authorization: "Bearer " + getState().user.token,
             }
           : {},
       })
@@ -98,7 +102,7 @@ const ServerActions = {
         method: "get",
         headers: getState().user?.token
           ? {
-              Authorization: "Token " + getState().user.token,
+              Authorization: "Bearer " + getState().user.token,
             }
           : {},
       })

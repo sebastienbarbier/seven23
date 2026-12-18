@@ -1,0 +1,211 @@
+import { shellui } from "@shellui/sdk";
+
+import { publishServerUrl } from "./hostServer";
+
+let shellReady = null;
+const tokenWaiters = new WeakSet();
+
+function claimsFromToken(token) {
+  if (!token || token.split(".").length < 2) {
+    return { isStaff: false, isCompanyOwner: false };
+  }
+  try {
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const json = JSON.parse(atob(payload));
+    const meta =
+      json.user_metadata && typeof json.user_metadata === "object"
+        ? json.user_metadata
+        : {};
+    return {
+      isStaff: json.is_staff === true || meta.is_staff === true,
+      isCompanyOwner: meta.is_company_owner === true,
+    };
+  } catch {
+    return { isStaff: false, isCompanyOwner: false };
+  }
+}
+
+export function normalizeSession(settings) {
+  const user = settings && settings.user ? settings.user : null;
+  const token = settings && settings.accessToken ? settings.accessToken : null;
+  const claims = claimsFromToken(token);
+  return {
+    token,
+    user,
+    isStaff: Boolean(user && user.isStaff) || claims.isStaff,
+    isCompanyOwner:
+      Boolean(user && user.isCompanyOwner) || claims.isCompanyOwner,
+  };
+}
+
+export function ensureShell() {
+  if (typeof window === "undefined" || window.parent === window) {
+    return Promise.resolve(false);
+  }
+  if (!shellReady) {
+    shellReady = shellui
+      .init({ autoLayoutPadding: false })
+      .then(() => true)
+      .catch(() => false);
+  }
+  return shellReady;
+}
+
+export function loadSession() {
+  return ensureShell().then((embedded) => {
+    if (!embedded) {
+      return null;
+    }
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (settings) => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        cleanup();
+        clearTimeout(timeout);
+        resolve(settings ? normalizeSession(settings) : null);
+      };
+      const onMessage = (data) => {
+        const settings = data && data.payload ? data.payload.settings : null;
+        if (settings) {
+          finish(settings);
+        }
+      };
+      const stops = [
+        shellui.addMessageListener("SHELLUI_SETTINGS", onMessage),
+        shellui.addMessageListener("SHELLUI_SETTINGS_UPDATED", onMessage),
+      ];
+      const cleanup = () => {
+        stops.forEach((stop) => stop());
+      };
+      const timeout = setTimeout(() => finish(null), 4000);
+      shellui.sendMessageToParent({
+        type: "SHELLUI_SETTINGS_REQUESTED",
+        payload: {},
+      });
+    });
+  });
+}
+
+export function getBearerToken(force = false) {
+  return ensureShell().then((embedded) => {
+    if (!embedded) {
+      return null;
+    }
+    if (!force) {
+      return shellui.getAccessToken({ audience: "shell" });
+    }
+    return shellui.getAccessToken({ audience: "shell" }).then((current) => {
+      return new Promise((resolve) => {
+        let settled = false;
+        const finish = (token) => {
+          if (settled) {
+            return;
+          }
+          settled = true;
+          cleanup();
+          clearTimeout(timeout);
+          resolve(token || current || null);
+        };
+        const onMessage = () => {
+          shellui.getAccessToken({ audience: "shell" }).then((token) => {
+            if (token && token !== current) {
+              finish(token);
+            }
+          });
+        };
+        const stops = [
+          shellui.addMessageListener("SHELLUI_SETTINGS", onMessage),
+          shellui.addMessageListener("SHELLUI_SETTINGS_UPDATED", onMessage),
+        ];
+        const cleanup = () => stops.forEach((stop) => stop());
+        const timeout = setTimeout(() => finish(current), 4000);
+        shellui.sendMessageToParent({
+          type: "SHELLUI_SETTINGS_REQUESTED",
+          payload: {},
+        });
+      });
+    });
+  });
+}
+
+export function requestShellLogin() {
+  if (typeof window === "undefined" || window.parent === window) {
+    return false;
+  }
+  shellui.navigate("/login");
+  return true;
+}
+
+export function requestShellLogout() {
+  if (typeof window === "undefined" || window.parent === window) {
+    return;
+  }
+  shellui.sendMessageToParent({ type: "SHELLUI_LOGOUT", payload: {} });
+}
+
+export function attachTokenRefresh(worker) {
+  if (!worker || tokenWaiters.has(worker)) {
+    return;
+  }
+  tokenWaiters.add(worker);
+  worker.addEventListener("message", (event) => {
+    const data = event.data;
+    if (!data || data.type !== "REFRESH_TOKEN") {
+      return;
+    }
+    getBearerToken(true).then((token) => {
+      worker.postMessage({ type: "TOKEN", id: data.id, token });
+    });
+  });
+}
+
+export function installMainAuth(axios) {
+  if (axios.__seven23Auth) {
+    return;
+  }
+  axios.__seven23Auth = true;
+
+  axios.interceptors.request.use((config) => {
+    const url = config.url || "";
+    const base = axios.defaults.baseURL || "";
+    const remote = /^https?:\/\//.test(url);
+    const sameServer = !remote || (base && url.startsWith(base));
+    if (!sameServer) {
+      return config;
+    }
+    return getBearerToken().then((token) => {
+      if (token) {
+        config.headers = config.headers || {};
+        config.headers.Authorization = "Bearer " + token;
+      }
+      return config;
+    });
+  });
+
+  axios.interceptors.response.use(
+    (response) => response,
+    (error) => {
+      const config = error && error.config;
+      const status = error && error.response ? error.response.status : 0;
+      if (!config || config.__retried || status !== 401) {
+        return Promise.reject(error);
+      }
+      config.__retried = true;
+      return getBearerToken(true).then((token) => {
+        if (!token) {
+          return Promise.reject(error);
+        }
+        config.headers = config.headers || {};
+        config.headers.Authorization = "Bearer " + token;
+        return axios(config);
+      });
+    }
+  );
+}
+
+export function rememberServer(url) {
+  publishServerUrl(url);
+}

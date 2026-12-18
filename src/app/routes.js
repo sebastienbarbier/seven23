@@ -7,9 +7,7 @@ import HowToInstall from "./components/launcher/HowToInstall";
 import ImportAccount from "./components/launcher/ImportAccount";
 import LoginForm from "./components/launcher/LoginForm";
 import Layout from "./components/Layout";
-import ForgottenPasswordForm from "./components/login/ForgottenPasswordForm";
 import ServerForm from "./components/login/ServerForm";
-import ResetPassword from "./components/ResetPassword";
 
 // Main categories
 import Categories from "./components/Categories";
@@ -131,22 +129,6 @@ const routes = [
             <ServerForm />
           </GuardHasNoAccount>
         ),
-      },
-      {
-        path: "password/reset",
-        title: "Forgotten password",
-        back: "/login",
-        element: (
-          <GuardHasNoAccount>
-            <ForgottenPasswordForm />
-          </GuardHasNoAccount>
-        ),
-      },
-      {
-        path: "resetpassword",
-        title: "Forgotten password",
-        back: "/login",
-        element: <ResetPassword />,
       },
       // HAS ACCOUNT
       {

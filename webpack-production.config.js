@@ -23,7 +23,8 @@ const config = {
   // output config
   output: {
     path: buildPath, // Path of output file
-    filename: "app.js", // Name of output file
+    filename: "app/app.js", // Name of output file
+    publicPath: "/",
   },
   plugins: [
     new webpack.ProvidePlugin({
@@ -46,13 +47,24 @@ const config = {
     new CopyWebpackPlugin(
       {
           patterns: [
-              { from: 'src/www/html' },
+              {
+                from: "src/www/html/index.html",
+                to: "app/index.html",
+                transform(content) {
+                  return content
+                    .toString()
+                    .replace('src="/app.js"', 'src="/app/app.js"');
+                },
+              },
               { from: "src/www/images", to: "images" },
               { from: "src/www/images/icons-dev", to: !GIT_BRANCH_MAIN ? "images/icons" :  "images/icons-dev"},
           ]
       }
     ),
     new WorkboxPlugin.GenerateSW({
+      swDest: "app/service-worker.js",
+      navigateFallback: "/app/index.html",
+      navigateFallbackDenylist: [/^\/login/, /^\/api\//],
       clientsClaim: false, // Whether or not the service worker should start controlling any existing clients as soon as it activates.
       skipWaiting: false,
       maximumFileSizeToCacheInBytes: 10000000, // 10MB

@@ -9,10 +9,16 @@ import TransactionActions from "./TransactionActions";
 
 // Login stuff
 import storage from "../storage";
+import { classifyDeleteError } from "../shell/errors";
+import { loadSession, requestShellLogout } from "../shell/session";
+import { joinServerUrl } from "../utils/url";
+import { deviceVaultId, readDeviceVault } from "../vault/device";
 import AccountsActions from "./AccountsActions";
 import ServerActions from "./ServerActions";
 
 import {
+  SHELL_SESSION,
+  SHELL_SIGNED_OUT,
   SNACKBAR,
   UPDATE_ENCRYPTION,
   USER_CHANGE_THEME,
@@ -25,7 +31,55 @@ import {
   USER_UPDATE_REQUEST,
 } from "../constants";
 
+function normalizeUser(data) {
+  const source = data || {};
+  const nested =
+    source.profile && typeof source.profile === "object" ? source.profile : {};
+  const social = source.social_networks || nested.social_networks;
+  return Object.assign({}, source, {
+    username: source.username || source.email || "",
+    first_name: source.first_name || source.name || "",
+    email: source.email || "",
+    profile: Object.assign({}, nested, {
+      avatar: source.avatar || nested.avatar || "NONE",
+      auto_sync: source.auto_sync != null ? source.auto_sync : nested.auto_sync,
+      key_verified:
+        source.key_verified != null ? source.key_verified : nested.key_verified,
+      social_networks: social,
+    }),
+  });
+}
+
 var UserActions = {
+  restoreSession: () => {
+    return (dispatch, getState) => {
+      return loadSession().then((session) => {
+        if (!session || !session.token) {
+          if (getState().server.isLogged) {
+            dispatch({ type: SHELL_SIGNED_OUT });
+          }
+          dispatch({ type: SHELL_SESSION, token: null });
+          return null;
+        }
+        const cached = readDeviceVault(deviceVaultId(session.user));
+        const cipher =
+          getState().user.cipher || (cached && cached.cipher) || "";
+        dispatch({
+          type: SHELL_SESSION,
+          token: session.token,
+          shellUser: session.user,
+          isStaff: session.isStaff,
+          isCompanyOwner: session.isCompanyOwner,
+          cipher,
+        });
+        if (cipher) {
+          dispatch({ type: UPDATE_ENCRYPTION, cipher });
+        }
+        return session;
+      });
+    };
+  },
+
   setTheme: (theme = "light") => {
     if (theme !== "light" && theme !== "dark") {
       throw new Error("wrong args to UserActions.setTheme", theme);
@@ -70,33 +124,33 @@ var UserActions = {
     return (dispatch, getState) => {
       token = token || getState().user.token;
 
-      encryption.key(getState().user.cipher);
+      if (getState().user.cipher) {
+        encryption.key(getState().user.cipher);
+      }
       return axios({
-        url: "/api/v1/rest-auth/user/",
+        url: "/api/v1/user/",
         method: "get",
         headers: {
-          Authorization: "Token " + token,
+          Authorization: "Bearer " + token,
         },
       })
         .then((response) => {
+          const profile = normalizeUser(response.data);
           let promise = Promise.resolve();
           try {
-            if (
-              response.data.profile &&
-              response.data.profile.social_networks
-            ) {
-              promise = encryption.decrypt(
-                response.data.profile.social_networks
-              );
+            const encrypted =
+              profile.profile && profile.profile.social_networks;
+            if (typeof encrypted === "string" && encrypted) {
+              promise = encryption.decrypt(encrypted);
             }
             return promise
               .then((social_networks) => {
                 dispatch({
                   type: USER_FETCH_PROFILE,
-                  profile: response.data,
+                  profile,
                   social_networks,
                 });
-                return Promise.resolve(response.data);
+                return Promise.resolve(profile);
               })
               .catch((exception) => {
                 return Promise.reject(exception);
@@ -129,6 +183,7 @@ var UserActions = {
         } else {
           dispatch({ type: USER_LOGOUT_LOADING });
 
+          requestShellLogout();
           encryption.reset();
 
           const { account, accounts } = getState();
@@ -166,10 +221,10 @@ var UserActions = {
       })
         .then((response) => {
           return axios({
-            url: "/api/v1/rest-auth/user/",
+            url: "/api/v1/user/",
             method: "PATCH",
             headers: {
-              Authorization: "Token " + response.data.key,
+              Authorization: "Bearer " + response.data.key,
             },
             data: {
               first_name: first_name,
@@ -186,18 +241,36 @@ var UserActions = {
     return (dispatch, getState) => {
       return new Promise((resolve, reject) => {
         axios({
-          url: "/api/v1/rest-auth/user/",
+          url: "/api/v1/user/",
           method: "PATCH",
           headers: {
-            Authorization: "Token " + getState().user.token,
+            Authorization: "Bearer " + getState().user.token,
           },
           data: user,
         })
           .then((json) => {
+            const profile = normalizeUser(
+              Object.assign({}, getState().user.profile, json.data)
+            );
             dispatch({
               type: USER_UPDATE_REQUEST,
-              profile: json.data,
+              profile,
             });
+            const identity =
+              getState().server.shellui &&
+              getState().server.shellui.identity_url;
+            if (user.first_name && identity && getState().user.token) {
+              return axios({
+                url: joinServerUrl(identity, "/api/v1/user"),
+                method: "PATCH",
+                headers: {
+                  Authorization: "Bearer " + getState().user.token,
+                },
+                data: { name: user.first_name },
+              })
+                .catch(() => {})
+                .then(() => resolve());
+            }
             resolve();
           })
           .catch((exception) => {
@@ -208,24 +281,46 @@ var UserActions = {
     };
   },
 
-  delete: (password) => {
+  delete: () => {
     return (dispatch, getState) => {
-      if (getState().user.cipher === md5(password)) {
-        return axios({
-          url: "/api/v1/user/delete",
-          method: "DELETE",
-          headers: {
-            Authorization: "Token " + getState().user.token,
-          },
-          data: {
-            password,
-          },
+      const state = getState();
+      const token = state.user.token;
+      const identity =
+        (state.server.shellui && state.server.shellui.identity_url) ||
+        "https://id.eu.shellui.com";
+      const headers = { Authorization: "Bearer " + token };
+      return axios({
+        url: joinServerUrl(identity, "/api/v1/user"),
+        method: "DELETE",
+        headers,
+        data: { confirm: true },
+      })
+        .catch((error) => {
+          const kind = classifyDeleteError(error);
+          if (kind === "owner") {
+            return Promise.reject({
+              owner:
+                "Shellui refused to delete this account because you are the last owner of the company. Make another member an owner, then try again.",
+            });
+          }
+          if (kind === "reauth") {
+            return Promise.reject({
+              reauth:
+                "For your security, sign in again. Shellui only deletes an account in the few minutes after a fresh sign-in.",
+            });
+          }
+          const data = error && error.response ? error.response.data : null;
+          return Promise.reject(
+            data || { detail: "Could not delete the Shellui account." }
+          );
+        })
+        .then(() => {
+          return axios({
+            url: "/api/v1/user/delete",
+            method: "DELETE",
+            headers,
+          });
         });
-      } else {
-        return Promise.reject({
-          password: "Password incorrect",
-        });
-      }
     };
   },
 
@@ -235,7 +330,7 @@ var UserActions = {
         url: "/api/v1/users/email",
         method: "POST",
         headers: {
-          Authorization: "Token " + getState().user.token,
+          Authorization: "Bearer " + getState().user.token,
         },
         data: {
           email: data.email,
@@ -270,7 +365,7 @@ var UserActions = {
             url: "/api/v1/rest-auth/password/change/",
             method: "POST",
             headers: {
-              Authorization: "Token " + getState().user.token,
+              Authorization: "Bearer " + getState().user.token,
             },
             data: data,
           })
@@ -322,7 +417,7 @@ var UserActions = {
             url: "/api/v1/users/token",
             method: "DELETE",
             headers: {
-              Authorization: "Token " + getState().user.token,
+              Authorization: "Bearer " + getState().user.token,
             },
           })
             .then((response) => {
@@ -363,10 +458,10 @@ var UserActions = {
         ChangeActions.updateServerEncryption(url, token, newCipher, oldCipher),
         new Promise((resolve, reject) => {
           axios({
-            url: "/api/v1/rest-auth/user/",
+            url: "/api/v1/user/",
             method: "get",
             headers: {
-              Authorization: "Token " + token,
+              Authorization: "Bearer " + token,
             },
           })
             .then(function (response) {
@@ -393,10 +488,10 @@ var UserActions = {
                   })
                   .then((encrypted_json) => {
                     return axios({
-                      url: "/api/v1/rest-auth/user/",
+                      url: "/api/v1/user/",
                       method: "PATCH",
                       headers: {
-                        Authorization: "Token " + getState().user.token,
+                        Authorization: "Bearer " + getState().user.token,
                       },
                       data: { profile: { social_networks: encrypted_json } },
                     });
@@ -610,10 +705,10 @@ var UserActions = {
     return (dispatch, getState) => {
       return new Promise((resolve, reject) => {
         axios({
-          url: "/api/v1/rest-auth/user/",
+          url: "/api/v1/user/",
           method: "PATCH",
           headers: {
-            Authorization: "Token " + getState().user.token,
+            Authorization: "Bearer " + getState().user.token,
           },
           data: {
             profile: {

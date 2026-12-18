@@ -1,4 +1,5 @@
 import axios from "axios";
+import { attachTokenRefresh } from "../shell/session";
 
 import encryption from "../encryption";
 import storage from "../storage";
@@ -21,6 +22,7 @@ import {
 const worker = new Worker(
   new URL("../workers/Categories.worker.js", import.meta.url)
 );
+attachTokenRefresh(worker);
 
 var CategoryActions = {
   sync: () => {
@@ -93,7 +95,7 @@ var CategoryActions = {
                         url: "/api/v1/categories",
                         method: "POST",
                         headers: {
-                          Authorization: "Token " + getState().user.token,
+                          Authorization: "Bearer " + getState().user.token,
                         },
                         data: categories,
                       })
@@ -202,7 +204,7 @@ var CategoryActions = {
                 url: "/api/v1/categories",
                 method: "DELETE",
                 headers: {
-                  Authorization: "Token " + getState().user.token,
+                  Authorization: "Bearer " + getState().user.token,
                 },
                 data: sync_categories.delete,
               })
@@ -263,7 +265,7 @@ var CategoryActions = {
                     url: "/api/v1/categories",
                     method: "PUT",
                     headers: {
-                      Authorization: "Token " + getState().user.token,
+                      Authorization: "Bearer " + getState().user.token,
                     },
                     data: categories,
                   })
@@ -293,7 +295,7 @@ var CategoryActions = {
               url: url,
               method: "get",
               headers: {
-                Authorization: "Token " + getState().user.token,
+                Authorization: "Bearer " + getState().user.token,
               },
             }).then(function (response) {
               if (

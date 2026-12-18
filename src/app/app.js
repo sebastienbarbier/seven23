@@ -8,8 +8,13 @@ import { StyledEngineProvider } from "@mui/material/styles";
 import { LocalizationProvider } from "@mui/x-date-pickers";
 import { AdapterMoment } from "@mui/x-date-pickers/AdapterMoment";
 
+import axios from "axios";
+
 import { Main } from "./main";
+import { installMainAuth } from "./shell/session";
 import { persistor, store } from "./store";
+
+installMainAuth(axios);
 
 // Inject SCSS, @import other dependancies
 import "../www/styles/index.scss";
