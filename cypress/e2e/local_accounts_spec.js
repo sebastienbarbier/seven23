@@ -1,7 +1,7 @@
 describe("Accounts", () => {
   beforeEach(() => {
     // Create local account from login page
-    cy.visit('/');
+    cy.visit("/app/index.html");
     cy.setLocalAccount();
   });
 

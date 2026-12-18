@@ -7,6 +7,7 @@ import {
   SERVER_CONNECT_FAIL,
   SERVER_INIT,
   SERVER_LAST_EDITED,
+  SHELL_SIGNED_OUT,
   SERVER_REMOVE,
   SERVER_SYNCED,
   USER_LOGIN,
@@ -121,6 +122,10 @@ function server(state = initialState, action) {
         last_edited_tmp,
       });
     }
+    case SHELL_SIGNED_OUT:
+      return Object.assign({}, state, {
+        isLogged: false,
+      });
     case USER_LOGOUT:
       return Object.assign({}, state, {
         isLogged: false,

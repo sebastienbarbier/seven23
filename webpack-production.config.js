@@ -19,11 +19,12 @@ const config = {
   mode: MODE,
   entry: [path.join(__dirname, "/src/app/app.js")],
   // Render source-map file for final build
-  devtool: "source-map",
+  devtool: false,
   // output config
   output: {
     path: buildPath, // Path of output file
-    filename: "app.js", // Name of output file
+    filename: "app/app.js", // Name of output file
+    publicPath: "/",
   },
   plugins: [
     new webpack.ProvidePlugin({
@@ -46,13 +47,28 @@ const config = {
     new CopyWebpackPlugin(
       {
           patterns: [
-              { from: 'src/www/html' },
+              {
+                from: "src/www/html/splash.js",
+                to: "splash.js",
+              },
+              {
+                from: "src/www/html/index.html",
+                to: "app/index.html",
+                transform(content) {
+                  return content
+                    .toString()
+                    .replace('src="/app.js"', 'src="/app/app.js"');
+                },
+              },
               { from: "src/www/images", to: "images" },
               { from: "src/www/images/icons-dev", to: !GIT_BRANCH_MAIN ? "images/icons" :  "images/icons-dev"},
           ]
       }
     ),
     new WorkboxPlugin.GenerateSW({
+      swDest: "app/service-worker.js",
+      navigateFallback: "/app/index.html",
+      navigateFallbackDenylist: [/^\/login/, /^\/api\//],
       clientsClaim: false, // Whether or not the service worker should start controlling any existing clients as soon as it activates.
       skipWaiting: false,
       maximumFileSizeToCacheInBytes: 10000000, // 10MB
@@ -71,7 +87,7 @@ const config = {
       exclude: [
         /.*\/images\/how-to-install\/.*$/,
       ],
-      disableDevLogs: false,
+      disableDevLogs: true,
       mode: MODE,
       include: [
         /\.html$/,

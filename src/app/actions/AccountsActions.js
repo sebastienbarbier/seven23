@@ -1,4 +1,5 @@
 import axios from "axios";
+import { attachTokenRefresh } from "../shell/session";
 
 import {
   ACCOUNTS_CREATE_REQUEST,
@@ -25,6 +26,7 @@ import TransactionActions from "./TransactionActions";
 const worker = new Worker(
   new URL("../workers/Accounts.worker.js", import.meta.url)
 );
+attachTokenRefresh(worker);
 
 var AccountsActions = {
   sync: () => {
@@ -33,7 +35,7 @@ var AccountsActions = {
         url: "/api/v1/accounts",
         method: "get",
         headers: {
-          Authorization: "Token " + getState().user.token,
+          Authorization: "Bearer " + getState().user.token,
         },
       })
         .then(function (response) {
@@ -49,6 +51,9 @@ var AccountsActions = {
                     .decrypt(account.preferences)
                     .then((json) => {
                       account.preferences = json;
+                      if (json && json.name) {
+                        account.name = json.name;
+                      }
                       resolve();
                     })
                     .catch(reject);
@@ -85,20 +90,26 @@ var AccountsActions = {
         });
         return Promise.resolve(account);
       } else {
+        const realName = account.name;
         const non_encrypted_preferences = account.preferences;
-        return encryption.encrypt(non_encrypted_preferences).then((json) => {
+        const preferences = Object.assign({}, non_encrypted_preferences || {}, {
+          name: realName,
+        });
+        return encryption.encrypt(preferences).then((json) => {
           account.preferences = json;
+          account.name = "Account";
           // We push on server then update local instance with recieved id.
           return axios({
             url: "/api/v1/accounts",
             method: "POST",
             headers: {
-              Authorization: "Token " + getState().user.token,
+              Authorization: "Bearer " + getState().user.token,
             },
             data: account,
           })
             .then((response) => {
-              response.data.preferences = non_encrypted_preferences;
+              response.data.name = realName;
+              response.data.preferences = preferences;
               dispatch({
                 type: ACCOUNTS_CREATE_REQUEST,
                 account: response.data,
@@ -122,20 +133,26 @@ var AccountsActions = {
         });
         return Promise.resolve();
       } else {
-        const non_encrypted_preferences = account.preferences;
-        return encryption.encrypt(account.preferences).then((json) => {
-          account.preferences = json;
+        const realName = account.name;
+        const preferences = Object.assign({}, account.preferences || {}, {
+          name: realName,
+        });
+        return encryption.encrypt(preferences).then((json) => {
           return axios({
             url: "/api/v1/accounts/" + account.id,
             method: "PATCH",
             headers: {
-              Authorization: "Token " + getState().user.token,
+              Authorization: "Bearer " + getState().user.token,
             },
-            data: account,
+            data: Object.assign({}, account, {
+              name: "Account",
+              preferences: json,
+            }),
           })
             .then((response) => {
               const new_account = response.data;
-              new_account.preferences = non_encrypted_preferences;
+              new_account.name = realName;
+              new_account.preferences = preferences;
               dispatch({
                 type: ACCOUNTS_UPDATE_REQUEST,
                 account: new_account,
@@ -212,7 +229,7 @@ var AccountsActions = {
                   url: "/api/v1/accounts/" + account.id,
                   method: "DELETE",
                   headers: {
-                    Authorization: "Token " + getState().user.token,
+                    Authorization: "Bearer " + getState().user.token,
                   },
                 })
                   .then((response) => {

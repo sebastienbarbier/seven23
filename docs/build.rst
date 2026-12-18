@@ -12,6 +12,8 @@ This process bundles js, css, and html as static stand-alone files.
 
 Those can be served by any static file server without any dependencies.
 
+The production build writes the Shellui fullscreen host to ``build/index.html`` and the Seven23 app to ``build/app/``. ``/login`` and ``/login/callback`` belong to the host. Deep links such as ``/dashboard`` stay on the host, which loads the app. Static hosts should fall back to ``index.html`` for unknown paths, and to ``build/app/index.html`` for paths under ``/app/``.
+
 
 Deploy using Docker
 -------------------

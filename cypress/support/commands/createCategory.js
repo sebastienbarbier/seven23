@@ -1,5 +1,5 @@
 Cypress.Commands.add("createCategory", (category) => {
-  cy.get('nav [href="/categories"]').click();
+  cy.get('nav [href="#/categories"]').click();
   cy.get(".MuiFab-root").click();
   cy.get(
     "input#cy_category_name"

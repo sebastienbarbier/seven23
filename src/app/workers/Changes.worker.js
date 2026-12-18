@@ -1,4 +1,7 @@
 import axios from "axios";
+import { installWorkerAuth } from "../api/workerAuth";
+
+installWorkerAuth();
 import {
   CHANGES_EXPORT,
   CHANGES_READ_REQUEST,
@@ -144,7 +147,7 @@ onmessage = function (event) {
         url: joinServerUrl(url, "/api/v1/changes"),
         method: "get",
         headers: {
-          Authorization: "Token " + token,
+          Authorization: "Bearer " + token,
         },
       })
         .then(function (response) {
@@ -190,7 +193,7 @@ onmessage = function (event) {
                         url: joinServerUrl(url, "/api/v1/changes"),
                         method: "PATCH",
                         headers: {
-                          Authorization: "Token " + token,
+                          Authorization: "Bearer " + token,
                         },
                         data: changes,
                       })

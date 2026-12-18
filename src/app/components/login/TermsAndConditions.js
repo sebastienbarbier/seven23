@@ -1,3 +1,4 @@
+import DOMPurify from "dompurify";
 import { useSelector } from "react-redux";
 
 import Container from "@mui/material/Container";
@@ -38,7 +39,25 @@ export default function TermsAndConditions(props) {
                   fontSize: "0.9rem",
                 }}
                 dangerouslySetInnerHTML={{
-                  __html: server.terms_and_conditions,
+                  __html: DOMPurify.sanitize(
+                    server.terms_and_conditions || "",
+                    {
+                      ALLOWED_TAGS: [
+                        "p",
+                        "br",
+                        "strong",
+                        "em",
+                        "ul",
+                        "ol",
+                        "li",
+                        "a",
+                        "h1",
+                        "h2",
+                        "h3",
+                      ],
+                      ALLOWED_ATTR: ["href"],
+                    }
+                  ),
                 }}
               />
             </Container>

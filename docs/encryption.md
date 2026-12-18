@@ -8,10 +8,18 @@ The project uses the recommended [`panva/jose`](https://github.com/panva/jose) l
 
 ## Secret Key
 
-The secret key is generated from the password of the user thanks to the [MD5 message-digest algorithm](https://en.wikipedia.org/wiki/MD5). The main purpose here is to allow users to store they secret key without storing their password.
+The master key is a random 256-bit value generated in the browser. Legacy data is re-encrypted under a new random key after the old password proves it can decrypt an existing blob. Until that re-encryption finishes, the old ciphertext remains under the previous key.
+
+The key is imported as a non-extractable AES-KW key and stored in IndexedDB for this device. It is not written to localStorage. Sign-out deletes that device key. The recovery key is shown once and is not stored on the device.
+
+A QR handoff encrypts the key with a pairing code for 60 seconds. The QR image does not contain the raw key.
+
+The server still receives account currency ids, category ids, and a placeholder account name. The real account name is stored inside the encrypted preferences. Transaction amounts and notes stay inside the encrypted blob.
+
+The Shellui host and the budget app share one origin so static hosting (GitHub Pages, Caddy, and the Docker image) can iframe `/app/` without a separate auth backend. `bffAuth` stays off because those hosts have no `/api/auth`. The access token is held in memory for the session and is not written to localStorage. A script that runs on `/` can reach `/app/`, and the reverse is also true, so the host refuses to be framed by other sites.
 
 :::{note}
-Forgetting your password will also provoke a lost of the ecnryption key. It is so recommanded to store as a backup the MD5 version of your secret key.
+Save the recovery key. Without a recovery key, a passkey, or the vault passphrase, the encryption key cannot be restored.
 :::
 
 ## JWK

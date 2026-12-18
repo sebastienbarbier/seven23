@@ -14,6 +14,7 @@ import report from "./reducers/report.reducer";
 import state from "./reducers/state.reducer";
 import sync from "./reducers/sync.reducer";
 import transactions from "./reducers/transactions.reducer";
+import vault from "./reducers/vault.reducer";
 
 const reducers = combineReducers({
   user,
@@ -29,6 +30,7 @@ const reducers = combineReducers({
   account,
   state,
   report,
+  vault,
 });
 
 export default reducers;
