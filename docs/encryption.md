@@ -16,6 +16,8 @@ A QR handoff encrypts the key with a pairing code for 60 seconds. The QR image d
 
 The server still receives account currency ids, category ids, and a placeholder account name. The real account name is stored inside the encrypted preferences. Transaction amounts and notes stay inside the encrypted blob.
 
+The Shellui host and the budget app share one origin so static hosting (GitHub Pages, Caddy, and the Docker image) can iframe `/app/` without a separate auth backend. `bffAuth` stays off because those hosts have no `/api/auth`. The access token is held in memory for the session and is not written to localStorage. A script that runs on `/` can reach `/app/`, and the reverse is also true, so the host refuses to be framed by other sites.
+
 :::{note}
 Save the recovery key. Without a recovery key, a passkey, or the vault passphrase, the encryption key cannot be restored.
 :::

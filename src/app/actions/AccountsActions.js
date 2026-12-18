@@ -133,20 +133,26 @@ var AccountsActions = {
         });
         return Promise.resolve();
       } else {
-        const non_encrypted_preferences = account.preferences;
-        return encryption.encrypt(account.preferences).then((json) => {
-          account.preferences = json;
+        const realName = account.name;
+        const preferences = Object.assign({}, account.preferences || {}, {
+          name: realName,
+        });
+        return encryption.encrypt(preferences).then((json) => {
           return axios({
             url: "/api/v1/accounts/" + account.id,
             method: "PATCH",
             headers: {
               Authorization: "Bearer " + getState().user.token,
             },
-            data: account,
+            data: Object.assign({}, account, {
+              name: "Account",
+              preferences: json,
+            }),
           })
             .then((response) => {
               const new_account = response.data;
-              new_account.preferences = non_encrypted_preferences;
+              new_account.name = realName;
+              new_account.preferences = preferences;
               dispatch({
                 type: ACCOUNTS_UPDATE_REQUEST,
                 account: new_account,

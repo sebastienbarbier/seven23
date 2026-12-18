@@ -9,6 +9,7 @@ import TransactionActions from "./TransactionActions";
 // Login stuff
 import storage from "../storage";
 import { classifyDeleteError } from "../shell/errors";
+import { isAllowedServerUrl } from "../shell/urlPolicy";
 import {
   loadSession,
   publishColorScheme,
@@ -178,23 +179,26 @@ var UserActions = {
           requestShellLogout();
           encryption.reset();
           const userId = deviceVaultId(getState().user.shellUser);
-          clearDeviceKey(userId);
-
           const { account, accounts } = getState();
-          const remote_accounts = getState().accounts.remote.map((c) => c.id);
-          Promise.all([
-            CategoryActions.flush(remote_accounts),
-            TransactionActions.flush(remote_accounts),
-            ChangeActions.flush(remote_accounts),
-          ]).then((res) => {
-            dispatch({ type: USER_LOGOUT });
-            // If account is not local, we switch to a local.
-            // AccountsActions.switchAccount() will set account to null
-            if (!account.isLocal) {
-              dispatch(AccountsActions.switchAccount(accounts.local[0], force));
-            }
-            resolve();
-          });
+          const remote_accounts = (accounts.remote || []).map((c) => c.id);
+          const stayOn =
+            account && account.isLocal ? account : (accounts.local || [])[0];
+          clearDeviceKey(userId)
+            .catch(() => {})
+            .then(() =>
+              Promise.all([
+                CategoryActions.flush(remote_accounts),
+                TransactionActions.flush(remote_accounts),
+                ChangeActions.flush(remote_accounts),
+              ])
+            )
+            .then(() => {
+              dispatch({ type: USER_LOGOUT });
+              if (stayOn) {
+                dispatch(AccountsActions.switchAccount(stayOn, force));
+              }
+              resolve();
+            });
         }
       });
     };
@@ -292,8 +296,11 @@ var UserActions = {
       }).then(() => {
         const identity =
           state.server.shellui && state.server.shellui.identity_url;
-        if (!identity) {
-          return { identityDeleted: false };
+        if (!identity || !isAllowedServerUrl(identity)) {
+          return {
+            identityDeleted: false,
+            dataDeleted: true,
+          };
         }
         return axios({
           url: joinServerUrl(identity, "/api/v1/user"),

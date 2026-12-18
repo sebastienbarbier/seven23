@@ -451,9 +451,11 @@ export default function MonthLineGraph({ values, isLoading = false, color }) {
                 _line.color
               )}; border-radius: 4px; align-self: center;"></span>
               <span>${escapeHtml(_line.label)}</span>
-              <span style="text-align: right; font-variant-numeric: tabular-nums;">${amountWithCurrencyToString(
-                _line?.values[position]?.value || 0,
-                selectedCurrency
+              <span style="text-align: right; font-variant-numeric: tabular-nums;">${escapeHtml(
+                amountWithCurrencyToString(
+                  _line?.values[position]?.value || 0,
+                  selectedCurrency
+                )
               )}</span>
               `;
             });

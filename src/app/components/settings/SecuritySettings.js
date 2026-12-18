@@ -108,7 +108,10 @@ export default function SecuritySettings() {
 
   const confirmSaved = () => {
     dispatch(UserActions.update({ key_verified: true }))
-      .then(() => setMessage("Backup marked as saved."))
+      .then(() => {
+        setRecoveryKey("");
+        setMessage("Backup marked as saved. The key is no longer on screen.");
+      })
       .catch(() => setError("Could not update your profile."));
   };
 
@@ -209,6 +212,12 @@ export default function SecuritySettings() {
           </Box>
         </Alert>
       )}
+      {recoveryKey && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          Save this recovery key now. It leaves this screen when you confirm.
+          <Box sx={{ pt: 1, fontFamily: "monospace" }}>{recoveryKey}</Box>
+        </Alert>
+      )}
       {message && (
         <Alert severity="success" sx={{ mb: 2 }}>
           {message}
@@ -227,10 +236,7 @@ export default function SecuritySettings() {
             </ListItemIcon>
             <ListItemText
               primary="Recovery key"
-              secondary={
-                recoveryKey ||
-                "Shown once when you create it. It is not kept on this device."
-              }
+              secondary="Shown once when you create it. It is not kept on this device."
             />
           </ListItem>
         </List>

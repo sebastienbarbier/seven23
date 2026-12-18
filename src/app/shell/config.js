@@ -40,14 +40,14 @@ export function readStoredServerUrl() {
     return API_DEFAULT_URL;
   }
   const direct = localStorage.getItem(HOST_SERVER_KEY);
-  if (direct) {
-    return trimSlash(direct) || API_DEFAULT_URL;
+  if (direct && isAllowedServerUrl(trimSlash(direct))) {
+    return trimSlash(direct);
   }
   try {
     const root = JSON.parse(localStorage.getItem("persist:root") || "{}");
     const server = JSON.parse(root.server || "{}");
-    if (server.url) {
-      return trimSlash(server.url) || API_DEFAULT_URL;
+    if (server.url && isAllowedServerUrl(trimSlash(server.url))) {
+      return trimSlash(server.url);
     }
   } catch {
     return API_DEFAULT_URL;

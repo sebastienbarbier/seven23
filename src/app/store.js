@@ -16,7 +16,15 @@ const stripUserSecrets = createTransform(
     delete copy.token;
     return copy;
   },
-  (outbound) => outbound,
+  (outbound) => {
+    if (!outbound || typeof outbound !== "object") {
+      return outbound;
+    }
+    const copy = Object.assign({}, outbound);
+    delete copy.cipher;
+    delete copy.token;
+    return copy;
+  },
   { whitelist: ["user"] }
 );
 

@@ -286,8 +286,8 @@ function MigrateScreen({ knownCipher, onDone }) {
     <Stack spacing={2}>
       <Typography variant="h5">Unlock your existing data</Typography>
       <Typography>
-        Your encrypted data stays as it is. Seven23 wraps the same encryption
-        key so this server never sees it.
+        Seven23 checks that this key opens your data, then re-encrypts it with a
+        new random key. The old password stays on this device.
       </Typography>
       {error && <Alert severity="error">{error}</Alert>}
       {stage === "checking" && <Typography>Checking this device...</Typography>}

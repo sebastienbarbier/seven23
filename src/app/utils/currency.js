@@ -1,5 +1,3 @@
-import { escapeHtml } from "./escapeHtml";
-
 function amountWithCurrencyToString(value, currency, digits = 2) {
   let string;
 
@@ -20,9 +18,9 @@ function amountWithCurrencyToString(value, currency, digits = 2) {
 
   // Add currency sign before of after
   if (currency.after_amount) {
-    string = `${string} ${escapeHtml(currency.sign)}`;
+    string = `${string} ${currency.sign}`;
   } else {
-    string = `${escapeHtml(currency.sign)} ${string}`;
+    string = `${currency.sign} ${string}`;
   }
 
   return string;

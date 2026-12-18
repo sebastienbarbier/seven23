@@ -42,8 +42,13 @@ export default function DeleteUserForm({ onSubmit, onClose }) {
         navigate("/");
       })
       .catch((exception) => {
+        const failure = exception || { detail: "Deletion failed." };
+        if (failure.dataDeleted) {
+          clearDeviceVault(deviceVaultId(shellUser));
+          dispatch(UserActions.logout(true));
+        }
         setLoading(false);
-        setError(exception || { detail: "Deletion failed." });
+        setError(failure);
       });
   };
 
