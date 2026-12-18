@@ -1,4 +1,9 @@
-import { classifyDeleteError } from "./errors";
+import {
+  accountDeleteFailure,
+  classifyDeleteError,
+  isStepUpError,
+  slotDeleteFailure,
+} from "./errors";
 
 test("last company owner is reported separately from other failures", () => {
   expect(
@@ -31,4 +36,71 @@ test("other failures stay generic", () => {
   expect(classifyDeleteError({ response: { status: 500, data: {} } })).toBe(
     "other"
   );
+});
+
+test("Seven23 step-up is a 403 that asks for a recent sign-in", () => {
+  const error = {
+    response: {
+      status: 403,
+      data: { detail: "A recent sign-in is required for this action." },
+    },
+  };
+  expect(isStepUpError(error)).toBe(true);
+  expect(classifyDeleteError(error)).toBe("reauth");
+  expect(accountDeleteFailure(error)).toEqual({
+    dataDeleted: false,
+    reauth:
+      "Sign in again to delete this account. Seven23 only allows that for a few minutes after sign-in.",
+  });
+  expect(slotDeleteFailure(error).stepUp).toBe(true);
+});
+
+test("a slot delete 403 that is not step-up stays a normal failure", () => {
+  const error = {
+    response: {
+      status: 403,
+      data: { detail: "You cannot delete this slot." },
+    },
+  };
+  expect(isStepUpError(error)).toBe(false);
+  expect(accountDeleteFailure(error)).toEqual({
+    dataDeleted: false,
+    detail: "You cannot delete this slot.",
+  });
+  expect(slotDeleteFailure(error)).toEqual({
+    stepUp: false,
+    detail: "You cannot delete this slot.",
+  });
+});
+
+test("a delete with no response body still has a readable detail", () => {
+  expect(accountDeleteFailure(new Error("network"))).toEqual({
+    dataDeleted: false,
+    detail: "The account could not be deleted.",
+  });
+});
+
+test("string and list error bodies stay readable", () => {
+  expect(
+    accountDeleteFailure({ response: { status: 400, data: "  not json  " } })
+  ).toEqual({
+    dataDeleted: false,
+    detail: "not json",
+  });
+  expect(
+    accountDeleteFailure({
+      response: { status: 400, data: { detail: ["First", "Second"] } },
+    })
+  ).toEqual({
+    dataDeleted: false,
+    detail: "First Second",
+  });
+  expect(
+    accountDeleteFailure({
+      response: { status: 400, data: { detail: "   " } },
+    })
+  ).toEqual({
+    dataDeleted: false,
+    detail: "The account could not be deleted.",
+  });
 });

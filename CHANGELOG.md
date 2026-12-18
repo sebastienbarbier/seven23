@@ -51,6 +51,8 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 
 - The host only accepts same-origin server changes, and identity and admin URLs must be https (or local http). The vault key is a non-extractable key in IndexedDB, not a string in localStorage. QR handoff encrypts the key with a pairing code. Terms HTML is sanitized, currency signs are escaped, and the Docker image sends framing and content-type headers.
 
+- Account deletion and removal of a recovery key, or of the slot that would leave only one, ask for a fresh sign-in when the server returns HTTP 403. `key_verified` is sent as a flat field on `PATCH /api/v1/user/`.
+
 ## [2.3.0] - 2026-12-17
 
 ### 🛠 Improvements

@@ -8,7 +8,8 @@ import TransactionActions from "./TransactionActions";
 
 // Login stuff
 import storage from "../storage";
-import { classifyDeleteError } from "../shell/errors";
+import { accountDeleteFailure, classifyDeleteError } from "../shell/errors";
+import { userProfilePatch } from "../shell/profilePatch";
 import { isAllowedServerUrl } from "../shell/urlPolicy";
 import {
   loadSession,
@@ -244,7 +245,7 @@ var UserActions = {
           headers: {
             Authorization: "Bearer " + getState().user.token,
           },
-          data: user,
+          data: userProfilePatch(user),
         })
           .then((json) => {
             const profile = normalizeUser(
@@ -293,45 +294,47 @@ var UserActions = {
         url: "/api/v1/user/delete",
         method: "DELETE",
         headers,
-      }).then(() => {
-        const identity =
-          state.server.shellui && state.server.shellui.identity_url;
-        if (!identity || !isAllowedServerUrl(identity)) {
-          return {
-            identityDeleted: false,
-            dataDeleted: true,
-          };
-        }
-        return axios({
-          url: joinServerUrl(identity, "/api/v1/user"),
-          method: "DELETE",
-          headers,
-          data: { confirm: true },
-        })
-          .then(() => ({ identityDeleted: true }))
-          .catch((error) => {
-            const kind = classifyDeleteError(error);
-            if (kind === "owner") {
-              return Promise.reject({
-                dataDeleted: true,
-                owner:
-                  "Your Seven23 data was deleted. Shellui refused to delete the identity because you are the last owner of the company. Make another member an owner, then try again.",
-              });
-            }
-            if (kind === "reauth") {
-              return Promise.reject({
-                dataDeleted: true,
-                reauth:
-                  "Your Seven23 data was deleted. Sign in again so Shellui can delete the identity account. It only allows that for a few minutes after sign-in.",
-              });
-            }
-            return Promise.reject({
+      })
+        .catch((error) => Promise.reject(accountDeleteFailure(error)))
+        .then(() => {
+          const identity =
+            state.server.shellui && state.server.shellui.identity_url;
+          if (!identity || !isAllowedServerUrl(identity)) {
+            return {
+              identityDeleted: false,
               dataDeleted: true,
-              detail:
-                "Your Seven23 data was deleted. The Shellui account could not be deleted yet. Try again after signing in.",
+            };
+          }
+          return axios({
+            url: joinServerUrl(identity, "/api/v1/user"),
+            method: "DELETE",
+            headers,
+            data: { confirm: true },
+          })
+            .then(() => ({ identityDeleted: true }))
+            .catch((error) => {
+              const kind = classifyDeleteError(error);
+              if (kind === "owner") {
+                return Promise.reject({
+                  dataDeleted: true,
+                  owner:
+                    "Your Seven23 data was deleted. Shellui refused to delete the identity because you are the last owner of the company. Make another member an owner, then try again.",
+                });
+              }
+              if (kind === "reauth") {
+                return Promise.reject({
+                  dataDeleted: true,
+                  reauth:
+                    "Your Seven23 data was deleted. Sign in again so Shellui can delete the identity account. It only allows that for a few minutes after sign-in.",
+                });
+              }
+              return Promise.reject({
+                dataDeleted: true,
+                detail:
+                  "Your Seven23 data was deleted. The Shellui account could not be deleted yet. Try again after signing in.",
+              });
             });
-          });
-      });
+        });
     };
   },
 
@@ -676,16 +679,12 @@ var UserActions = {
           headers: {
             Authorization: "Bearer " + getState().user.token,
           },
-          data: {
-            profile: {
-              key_verified: isBackedUp,
-            },
-          },
+          data: userProfilePatch({ key_verified: isBackedUp }),
         })
           .then((json) => {
             dispatch({
               type: USER_UPDATE_REQUEST,
-              profile: json.data,
+              profile: normalizeUser(json.data),
             });
             resolve();
           })

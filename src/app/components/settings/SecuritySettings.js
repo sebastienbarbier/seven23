@@ -18,9 +18,12 @@ import { useDispatch, useSelector } from "react-redux";
 
 import UserActions from "../../actions/UserActions";
 import VaultActions from "../../actions/VaultActions";
+import { slotDeleteFailure } from "../../shell/errors";
+import { requestShellLogin } from "../../shell/session";
 import { clearDeviceKey, deviceVaultId } from "../../vault/device";
 import { generateRecoveryKey } from "../../vault/crypto";
 import { passkeyPrfAvailable } from "../../vault/passkey";
+import { replaceSlots } from "../../vault/replaceSlots";
 import { LinkDeviceButton } from "../vault/KeyTransfer";
 
 export default function SecuritySettings() {
@@ -37,6 +40,7 @@ export default function SecuritySettings() {
   const [passphrase, setPassphrase] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [reauth, setReauth] = useState("");
   const [prf, setPrf] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -77,28 +81,51 @@ export default function SecuritySettings() {
     }
     setBusy(true);
     setError("");
+    setReauth("");
     const next = generateRecoveryKey();
     const previous = slots.filter((slot) => slot.kind === "recovery_key");
-    dispatch(
-      VaultActions.enrollSecretSlot(
-        cipher,
-        next,
-        "recovery_key",
-        "Recovery key"
-      )
-    )
-      .then(() => {
-        return Promise.all(
-          previous.map((slot) => dispatch(VaultActions.removeSlot(slot.id)))
-        );
-      })
-      .then(() => {
-        setRecoveryKey(next);
-        setMessage(
-          "New recovery key created. Save it now. It will not be shown again. The previous one no longer works."
-        );
-        dispatch(UserActions.update({ key_verified: false })).catch(() => {});
+    replaceSlots({
+      previous,
+      create: () =>
+        dispatch(
+          VaultActions.enrollSecretSlot(
+            cipher,
+            next,
+            "recovery_key",
+            "Recovery key"
+          )
+        ),
+      remove: (id) => dispatch(VaultActions.removeSlot(id)),
+    })
+      .then((result) => {
         setBusy(false);
+        dispatch(VaultActions.refreshSlots());
+        if (result.ok) {
+          setRecoveryKey(next);
+          setMessage(
+            "New recovery key created. Save it now. It will not be shown again. The previous one no longer works."
+          );
+          dispatch(UserActions.update({ key_verified: false })).catch(() => {});
+          return;
+        }
+        if (result.failure && result.failure.stepUp && result.cleaned) {
+          setReauth(
+            "Sign in again before replacing the recovery key. Nothing was changed."
+          );
+          return;
+        }
+        if (result.failure && result.failure.stepUp && result.created) {
+          setRecoveryKey(next);
+          setReauth(
+            "Sign in again to remove the previous recovery key. Save this new key now. The previous one still works until then."
+          );
+          dispatch(UserActions.update({ key_verified: false })).catch(() => {});
+          return;
+        }
+        setError(
+          (result.failure && result.failure.detail) ||
+            "The recovery key could not be replaced."
+        );
       })
       .catch(() => {
         setBusy(false);
@@ -139,25 +166,45 @@ export default function SecuritySettings() {
     }
     setBusy(true);
     setError("");
+    setReauth("");
     const previous = slots.filter((slot) => slot.kind === "passphrase");
-    dispatch(
-      VaultActions.enrollSecretSlot(
-        cipher,
-        passphrase,
-        "passphrase",
-        "Vault passphrase"
-      )
-    )
-      .then(() =>
-        Promise.all(
-          previous.map((slot) => dispatch(VaultActions.removeSlot(slot.id)))
-        )
-      )
-      .then(() => dispatch(VaultActions.refreshSlots()))
-      .then(() => {
-        setPassphrase("");
-        setMessage("Vault passphrase saved.");
+    replaceSlots({
+      previous,
+      create: () =>
+        dispatch(
+          VaultActions.enrollSecretSlot(
+            cipher,
+            passphrase,
+            "passphrase",
+            "Vault passphrase"
+          )
+        ),
+      remove: (id) => dispatch(VaultActions.removeSlot(id)),
+    })
+      .then((result) => {
         setBusy(false);
+        dispatch(VaultActions.refreshSlots());
+        if (result.ok) {
+          setPassphrase("");
+          setMessage("Vault passphrase saved.");
+          return;
+        }
+        if (result.failure && result.failure.stepUp && result.cleaned) {
+          setReauth(
+            "Sign in again before replacing the vault passphrase. Nothing was changed."
+          );
+          return;
+        }
+        if (result.failure && result.failure.stepUp) {
+          setReauth(
+            "Sign in again to remove the previous passphrase. The new one is saved. The previous one still works until then."
+          );
+          return;
+        }
+        setError(
+          (result.failure && result.failure.detail) ||
+            "The passphrase could not be saved. The server keeps your last unlock method."
+        );
       })
       .catch(() => {
         setBusy(false);
@@ -169,12 +216,16 @@ export default function SecuritySettings() {
 
   const remove = (slot) => {
     setError("");
+    setReauth("");
     dispatch(VaultActions.removeSlot(slot.id))
       .then(() => setMessage("Removed " + (slot.label || slot.kind) + "."))
-      .catch(() => {
-        setError(
-          "That unlock method could not be removed. The server keeps at least one."
-        );
+      .catch((error) => {
+        const failure = slotDeleteFailure(error);
+        if (failure.stepUp) {
+          setReauth(failure.reauth);
+          return;
+        }
+        setError(failure.detail);
       });
   };
 
@@ -216,6 +267,23 @@ export default function SecuritySettings() {
         <Alert severity="warning" sx={{ mb: 2 }}>
           Save this recovery key now. It leaves this screen when you confirm.
           <Box sx={{ pt: 1, fontFamily: "monospace" }}>{recoveryKey}</Box>
+        </Alert>
+      )}
+      {reauth && (
+        <Alert
+          severity="warning"
+          sx={{ mb: 2 }}
+          action={
+            <Button
+              color="inherit"
+              size="small"
+              onClick={() => requestShellLogin()}
+            >
+              Sign in again
+            </Button>
+          }
+        >
+          {reauth}
         </Alert>
       )}
       {message && (
