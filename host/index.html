@@ -2,9 +2,44 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- viewport-fit=cover so env(safe-area-inset-*) matches @shellui/core. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
     <title>Seven23</title>
     <link rel="icon" href="/images/icons/favicon.svg" />
+    <!--
+      Shell document box from @shellui/core/src/index.html.
+      Layouts use h-full (height: 100%), and the content iframe is height: 100%.
+      Without a definite height on #root, those percentages do not resolve and
+      the iframe stays at the browser default of 150px.
+      --shellui-app-height is also set in the package stylesheet; repeat it here
+      so the shell is full viewport before that stylesheet loads.
+    -->
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --shellui-app-height: 100dvh;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: calc(100% + env(safe-area-inset-top, 0px));
+        overflow: hidden;
+        background-color: var(--background, #ffffff);
+      }
+      #root {
+        position: fixed;
+        inset: 0;
+        height: var(--shellui-app-height);
+        overflow: hidden;
+        background-color: var(--background, #ffffff);
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
