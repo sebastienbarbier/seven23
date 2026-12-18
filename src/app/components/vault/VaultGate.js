@@ -16,6 +16,7 @@ import VaultActions, { cipherUnlocksData } from "../../actions/VaultActions";
 import { QrScanner } from "./KeyTransfer";
 import { UPDATE_ENCRYPTION } from "../../constants";
 import { generateMasterCipher, generateRecoveryKey } from "../../vault/crypto";
+import { rekeyRemoteData } from "../../vault/rekey";
 import { passkeyPrfAvailable } from "../../vault/passkey";
 
 function RecoveryPanel({ recoveryKey, onConfirm }) {
@@ -102,8 +103,8 @@ function ProtectPanel({ cipher, recoveryKey, onDone }) {
   };
 
   const addPassphrase = () => {
-    if (passphrase.length < 8) {
-      setError("Use at least 8 characters.");
+    if (passphrase.length < 12) {
+      setError("Use at least 12 characters.");
       return;
     }
     setBusy(true);
@@ -208,15 +209,35 @@ function MigrateScreen({ knownCipher, onDone }) {
   const [stage, setStage] = useState(knownCipher ? "checking" : "ask");
   const [error, setError] = useState("");
 
+  const adopt = (candidate) => {
+    const next = generateMasterCipher();
+    setError("");
+    rekeyRemoteData(candidate, next)
+      .then(() => {
+        setCipher(next);
+        setRecoveryKey(generateRecoveryKey());
+        setStage("show");
+      })
+      .catch(() => {
+        setStage("ask");
+        setError(
+          "The old key was checked, but the data could not be re-encrypted yet."
+        );
+      });
+  };
+
   useEffect(() => {
     if (!knownCipher) {
       return;
     }
     cipherUnlocksData(knownCipher).then((result) => {
-      if (result.ok) {
-        setCipher(knownCipher);
-        setRecoveryKey(generateRecoveryKey());
-        setStage("show");
+      if (result.ok && result.checked) {
+        adopt(knownCipher);
+      } else if (!result.checked) {
+        setStage("ask");
+        setError(
+          "No encrypted data was found to check. Create a new vault instead."
+        );
       } else {
         setStage("ask");
         setError("The key stored on this device does not open your data.");
@@ -232,13 +253,17 @@ function MigrateScreen({ knownCipher, onDone }) {
     }
     setError("");
     cipherUnlocksData(candidate).then((result) => {
+      if (!result.checked) {
+        setError(
+          "No encrypted data was found. Create a new vault instead of reusing an unchecked key."
+        );
+        return;
+      }
       if (!result.ok) {
         setError("That key does not decrypt your existing data.");
         return;
       }
-      setCipher(candidate);
-      setRecoveryKey(generateRecoveryKey());
-      setStage("show");
+      adopt(candidate);
     });
   };
 
@@ -351,10 +376,14 @@ function UnlockScreen({ slots, onDone }) {
     setError("");
     cipherUnlocksData(cipher)
       .then((result) => {
-        if (!result.ok) {
+        if (!result.checked || !result.ok) {
           setBusy(false);
           setScanning(false);
-          setError("That key does not open your vault.");
+          setError(
+            result.checked
+              ? "That key does not open your vault."
+              : "No encrypted data was found to check this key."
+          );
           return;
         }
         succeed(cipher, undefined);

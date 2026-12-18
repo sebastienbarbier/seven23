@@ -27,6 +27,19 @@ if (process.env.SENTRY_DSN && process.env.BUILD_DATE != undefined) {
   Sentry.init({
     dsn: process.env.SENTRY_DSN,
     release: `seven23@${VERSION}-build.${process.env.GIT_COMMIT}`,
+    beforeSend(event) {
+      if (event.request) {
+        delete event.request.headers;
+        delete event.request.data;
+        delete event.request.cookies;
+      }
+      if (event.breadcrumbs) {
+        event.breadcrumbs = event.breadcrumbs.filter(
+          (crumb) => crumb.category !== "console"
+        );
+      }
+      return event;
+    },
   });
 }
 
@@ -100,7 +113,6 @@ root.render(
   </React.StrictMode>
 );
 
-// expose store when run in Cypress or an automated browser check
-if (window.Cypress || navigator.webdriver) {
+if (window.Cypress) {
   window.appStore = store;
 }

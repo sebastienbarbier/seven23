@@ -3,11 +3,16 @@ import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import TextField from "@mui/material/TextField";
 import QRCode from "qrcode";
 import { useEffect, useRef, useState } from "react";
 import jsQR from "jsqr";
 
-import { decodeKeyPayload, encodeKeyPayload } from "../../vault/keyPayload";
+import {
+  openKeyTransfer,
+  readKeyTransfer,
+  sealKeyTransfer,
+} from "../../vault/keyPayload";
 
 const QR_VISIBLE_SECONDS = 60;
 
@@ -25,23 +30,31 @@ function cameraErrorMessage(error) {
 export function KeyQrCode({ cipher, onClose }) {
   const [seconds, setSeconds] = useState(QR_VISIBLE_SECONDS);
   const [image, setImage] = useState("");
+  const [pairing, setPairing] = useState("");
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
   useEffect(() => {
     let alive = true;
-    const payload = encodeKeyPayload(cipher);
-    if (payload) {
-      QRCode.toDataURL(payload, { margin: 1, width: 240 }).then((url) => {
-        if (alive) {
-          setImage(url);
+    sealKeyTransfer(cipher).then((sealed) => {
+      if (!alive || !sealed) {
+        return;
+      }
+      setPairing(sealed.code);
+      QRCode.toDataURL(sealed.payload, { margin: 1, width: 240 }).then(
+        (url) => {
+          if (alive) {
+            setImage(url);
+          }
         }
-      });
-    }
+      );
+    });
     const timer = setInterval(() => {
       setSeconds((current) => {
         if (current <= 1) {
           clearInterval(timer);
+          setImage("");
+          setPairing("");
           onCloseRef.current();
           return 0;
         }
@@ -51,15 +64,21 @@ export function KeyQrCode({ cipher, onClose }) {
     return () => {
       alive = false;
       clearInterval(timer);
+      setImage("");
     };
   }, [cipher]);
 
   return (
     <Stack spacing={1} sx={{ alignItems: "center", py: 1 }} id="cy_key_qr">
       <Alert severity="warning">
-        This code is your encryption key. Do not share it or take a screenshot.
-        It hides in {seconds}s.
+        Do not share this screen or take a screenshot. The code hides in{" "}
+        {seconds}s. The pairing code is not inside the QR image.
       </Alert>
+      {pairing && (
+        <Typography sx={{ fontFamily: "monospace", fontSize: "1.2rem" }}>
+          Pairing code: {pairing}
+        </Typography>
+      )}
       {image && (
         <img
           src={image}
@@ -79,6 +98,8 @@ export function QrScanner({ onResult, onCancel }) {
   onResultRef.current = onResult;
   const [error, setError] = useState("");
   const [hint, setHint] = useState("");
+  const [pending, setPending] = useState("");
+  const [pairing, setPairing] = useState("");
 
   useEffect(() => {
     const video = videoRef.current;
@@ -119,10 +140,11 @@ export function QrScanner({ onResult, onCancel }) {
             inversionAttempts: "dontInvert",
           });
           if (code && code.data) {
-            const cipher = decodeKeyPayload(code.data);
-            if (cipher) {
+            const transfer = readKeyTransfer(code.data);
+            if (transfer) {
+              context.clearRect(0, 0, width, height);
               stop();
-              onResultRef.current(cipher);
+              setPending(code.data);
               return;
             }
             setHint("That code is not a Seven23 vault key.");
@@ -182,6 +204,32 @@ export function QrScanner({ onResult, onCancel }) {
         />
       )}
       {hint && <Alert severity="info">{hint}</Alert>}
+      {pending && (
+        <TextField
+          label="Pairing code"
+          value={pairing}
+          onChange={(event) => setPairing(event.target.value)}
+          fullWidth
+        />
+      )}
+      {pending && (
+        <Button
+          variant="contained"
+          onClick={() => {
+            openKeyTransfer(pending, pairing).then((cipher) => {
+              if (!cipher) {
+                setHint(
+                  "That pairing code does not open this QR, or it expired."
+                );
+                return;
+              }
+              onResultRef.current(cipher);
+            });
+          }}
+        >
+          Unlock with this code
+        </Button>
+      )}
       <Button
         onClick={() => {
           onCancel();

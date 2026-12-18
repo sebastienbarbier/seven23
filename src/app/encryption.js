@@ -34,6 +34,10 @@ const ERROR_NO_KEY =
 
 const instance = {
   _key: null,
+  snapshot: () => instance._key,
+  restore: (key) => {
+    instance._key = key || null;
+  },
   key: (key) => {
     /* key function take a key and generate crypto key stored in instance._key */
     return new Promise((resolve, reject) => {
@@ -49,8 +53,8 @@ const instance = {
               alg: "A256KW",
             },
             { name: "AES-KW" },
-            true, // extractable
-            ["wrapKey", "unwrapKey"] // usages
+            false,
+            ["wrapKey", "unwrapKey"]
           );
         })
         .then((cryptoKey) => {

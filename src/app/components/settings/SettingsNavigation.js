@@ -29,6 +29,7 @@ import SettingsApplications from "@mui/icons-material/SettingsApplications";
 import StorageIcon from "@mui/icons-material/Storage";
 import StyleIcon from "@mui/icons-material/Style";
 
+import { isAllowedServerUrl } from "../../shell/urlPolicy";
 import UserActions from "../../actions/UserActions";
 
 import package_json from "../../../../package.json";
@@ -186,7 +187,7 @@ export default function SettingsNavigation(props) {
             {drawListItem(SETTINGS.PROFILE)}
             {drawListItem(SETTINGS.SERVER)}
             {drawListItem(SETTINGS.SECURITY)}
-            {(isStaff || isCompanyOwner) && (
+            {(isStaff || isCompanyOwner) && isAllowedServerUrl(adminUrl) && (
               <ListItem
                 button
                 component="a"

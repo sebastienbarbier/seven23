@@ -18,11 +18,7 @@ import { useDispatch, useSelector } from "react-redux";
 
 import UserActions from "../../actions/UserActions";
 import VaultActions from "../../actions/VaultActions";
-import {
-  deviceVaultId,
-  readDeviceVault,
-  writeDeviceVault,
-} from "../../vault/device";
+import { clearDeviceKey, deviceVaultId } from "../../vault/device";
 import { generateRecoveryKey } from "../../vault/crypto";
 import { passkeyPrfAvailable } from "../../vault/passkey";
 import { LinkDeviceButton } from "../vault/KeyTransfer";
@@ -37,10 +33,7 @@ export default function SecuritySettings() {
     (state) => state?.user?.profile?.profile?.key_verified == false
   );
   const userId = deviceVaultId(shellUser);
-  const stored = readDeviceVault(userId);
-  const [recoveryKey, setRecoveryKey] = useState(
-    (stored && stored.recoveryKey) || ""
-  );
+  const [recoveryKey, setRecoveryKey] = useState("");
   const [passphrase, setPassphrase] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -56,8 +49,12 @@ export default function SecuritySettings() {
 
   const copyKey = () => {
     if (recoveryKey && navigator.clipboard) {
-      navigator.clipboard.writeText(recoveryKey);
-      setMessage("Recovery key copied.");
+      navigator.clipboard.writeText(recoveryKey).then(() => {
+        setMessage("Recovery key copied. The clipboard will be cleared.");
+        setTimeout(() => {
+          navigator.clipboard.writeText("").catch(() => {});
+        }, 30000);
+      });
     }
   };
 
@@ -96,10 +93,9 @@ export default function SecuritySettings() {
         );
       })
       .then(() => {
-        writeDeviceVault(userId, { cipher, recoveryKey: next });
         setRecoveryKey(next);
         setMessage(
-          "New recovery key created. Save it now. The previous one no longer works."
+          "New recovery key created. Save it now. It will not be shown again. The previous one no longer works."
         );
         dispatch(UserActions.update({ key_verified: false })).catch(() => {});
         setBusy(false);
@@ -134,8 +130,8 @@ export default function SecuritySettings() {
   };
 
   const savePassphrase = () => {
-    if (passphrase.length < 8) {
-      setError("Use at least 8 characters.");
+    if (passphrase.length < 12) {
+      setError("Use at least 12 characters.");
       return;
     }
     setBusy(true);
@@ -231,7 +227,10 @@ export default function SecuritySettings() {
             </ListItemIcon>
             <ListItemText
               primary="Recovery key"
-              secondary={recoveryKey || "Not stored on this device"}
+              secondary={
+                recoveryKey ||
+                "Shown once when you create it. It is not kept on this device."
+              }
             />
           </ListItem>
         </List>
@@ -251,6 +250,17 @@ export default function SecuritySettings() {
             onClick={downloadAsFile}
           >
             Download
+          </Button>
+          <Button
+            size="small"
+            disabled={busy}
+            onClick={() =>
+              clearDeviceKey(userId).then(() =>
+                setMessage("This device is locked.")
+              )
+            }
+          >
+            Lock this device
           </Button>
           <Button
             size="small"

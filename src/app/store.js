@@ -1,15 +1,30 @@
 import { applyMiddleware, createStore } from "redux";
-import { persistReducer, persistStore } from "redux-persist";
+import { createTransform, persistReducer, persistStore } from "redux-persist";
 import storage from "redux-persist/lib/storage"; // defaults to localStorage for web and AsyncStorage for react-native
 
 import { thunk } from "redux-thunk";
 
 import rootReducer from "./reducers";
 
+const stripUserSecrets = createTransform(
+  (inbound) => {
+    if (!inbound || typeof inbound !== "object") {
+      return inbound;
+    }
+    const copy = Object.assign({}, inbound);
+    delete copy.cipher;
+    delete copy.token;
+    return copy;
+  },
+  (outbound) => outbound,
+  { whitelist: ["user"] }
+);
+
 const persistConfig = {
   key: "root",
   storage,
   blacklist: ["state", "transactions", "vault"],
+  transforms: [stripUserSecrets],
 };
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);

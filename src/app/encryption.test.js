@@ -184,4 +184,9 @@ test("Test encrypt", async () => {
 
   const decrypted2 = await encryption.decrypt(jwe);
   expect(decrypted2).toBe(stringToEncrypt);
+  const saved = encryption.snapshot();
+  encryption.reset();
+  expect(encryption.snapshot()).toBe(null);
+  encryption.restore(saved);
+  expect(await encryption.decrypt(jwe)).toBe(stringToEncrypt);
 });

@@ -47,6 +47,10 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 
 - Self-hosting now describes running Seven23 next to Shellui Identity with Docker Compose
 
+### 🔒 Security
+
+- The host only accepts same-origin server changes, and identity and admin URLs must be https (or local http). The vault key is a non-extractable key in IndexedDB, not a string in localStorage. QR handoff encrypts the key with a pairing code. Terms HTML is sanitized, currency signs are escaped, and the Docker image sends framing and content-type headers.
+
 ## [2.3.0] - 2026-12-17
 
 ### 🛠 Improvements

@@ -4,8 +4,9 @@ import { UPDATE_ENCRYPTION, VAULT_STATE } from "../constants";
 import encryption from "../encryption";
 import {
   deviceVaultId,
-  readDeviceVault,
-  writeDeviceVault,
+  loadDeviceKey,
+  rememberSessionCipher,
+  saveDeviceKey,
 } from "../vault/device";
 import {
   prfSaltFromSlot,
@@ -67,28 +68,30 @@ async function sampleAccounts() {
 }
 
 export async function cipherUnlocksData(cipher) {
-  await encryption.key(cipher);
-  const accounts = await sampleAccounts();
-  const sample = accounts.find((account) => account && account.preferences);
-  if (!sample) {
-    return { ok: true, hasAccounts: accounts.length > 0, checked: false };
-  }
+  const previous = encryption.snapshot();
   try {
+    await encryption.key(cipher);
+    const accounts = await sampleAccounts();
+    const sample = accounts.find((account) => account && account.preferences);
+    if (!sample) {
+      encryption.restore(previous);
+      return { ok: false, hasAccounts: accounts.length > 0, checked: false };
+    }
     await encryption.decrypt(sample.preferences);
     return { ok: true, hasAccounts: true, checked: true };
   } catch {
+    encryption.restore(previous);
     return { ok: false, hasAccounts: true, checked: true };
   }
 }
 
-function remember(getState, cipher, recoveryKey) {
-  const userId = deviceVaultId(getState().user.shellUser);
-  const previous = readDeviceVault(userId) || {};
-  writeDeviceVault(userId, {
-    cipher,
-    recoveryKey:
-      recoveryKey !== undefined ? recoveryKey : previous.recoveryKey || "",
-  });
+async function remember(getState, cipher) {
+  const userId = deviceVaultId(getState().user.shellUser) || "device";
+  rememberSessionCipher(userId, cipher);
+  await encryption.key(cipher);
+  if (encryption._key) {
+    await saveDeviceKey(userId, encryption._key);
+  }
 }
 
 const VaultActions = {
@@ -99,61 +102,69 @@ const VaultActions = {
   inspect: () => {
     return (dispatch, getState) => {
       dispatch({ type: VAULT_STATE, patch: { phase: "loading", error: "" } });
-      const userId = deviceVaultId(getState().user.shellUser);
-      const cached = readDeviceVault(userId);
-      const cipher = getState().user.cipher || (cached && cached.cipher) || "";
-      if (cipher && cipher !== getState().user.cipher) {
-        dispatch({ type: UPDATE_ENCRYPTION, cipher });
-      }
-      return dispatch(fetchVault())
-        .then((vault) => {
-          const hasVault = Boolean(vault && vault.has_vault);
-          const slots = (vault && vault.key_slots) || [];
-          if (hasVault && cipher) {
-            return encryption.key(cipher).then(() => {
+      const userId = deviceVaultId(getState().user.shellUser) || "device";
+      return loadDeviceKey(userId)
+        .catch(() => null)
+        .then((deviceKey) => {
+          const cipher = getState().user.cipher || "";
+          if (deviceKey) {
+            encryption.restore(deviceKey);
+          }
+          if (cipher && cipher !== getState().user.cipher) {
+            dispatch({ type: UPDATE_ENCRYPTION, cipher });
+          }
+          return dispatch(fetchVault())
+            .then((vault) => {
+              const hasVault = Boolean(vault && vault.has_vault);
+              const slots = (vault && vault.key_slots) || [];
+              if (hasVault && (cipher || deviceKey)) {
+                const ready = cipher
+                  ? encryption.key(cipher)
+                  : Promise.resolve();
+                return ready.then(() => {
+                  dispatch({
+                    type: VAULT_STATE,
+                    patch: { phase: "ready", hasVault, slots, error: "" },
+                  });
+                });
+              }
+              if (hasVault) {
+                dispatch({
+                  type: VAULT_STATE,
+                  patch: { phase: "unlock", hasVault, slots, error: "" },
+                });
+                return null;
+              }
+              return sampleAccounts().then((accounts) => {
+                dispatch({
+                  type: VAULT_STATE,
+                  patch: {
+                    phase: accounts.length ? "migrate" : "setup",
+                    hasVault: false,
+                    slots,
+                    knownCipher: cipher,
+                    error: "",
+                  },
+                });
+              });
+            })
+            .catch((exception) => {
+              console.error(exception);
               dispatch({
                 type: VAULT_STATE,
-                patch: { phase: "ready", hasVault, slots, error: "" },
+                patch: {
+                  phase: "error",
+                  error: "The vault on this server could not be loaded.",
+                },
               });
             });
-          }
-          if (hasVault) {
-            dispatch({
-              type: VAULT_STATE,
-              patch: { phase: "unlock", hasVault, slots, error: "" },
-            });
-            return null;
-          }
-          return sampleAccounts().then((accounts) => {
-            dispatch({
-              type: VAULT_STATE,
-              patch: {
-                phase: accounts.length ? "migrate" : "setup",
-                hasVault: false,
-                slots,
-                knownCipher: cipher,
-                error: "",
-              },
-            });
-          });
-        })
-        .catch((exception) => {
-          console.error(exception);
-          dispatch({
-            type: VAULT_STATE,
-            patch: {
-              phase: "error",
-              error: "The vault on this server could not be loaded.",
-            },
-          });
         });
     };
   },
 
-  cacheCipher: (cipher, recoveryKey) => {
+  cacheCipher: (cipher) => {
     return (dispatch, getState) => {
-      remember(getState, cipher, recoveryKey);
-      return encryption.key(cipher).then(() => {
+      return remember(getState, cipher).then(() => {
         dispatch({
           type: VAULT_STATE,
           patch: { phase: "ready" },
@@ -195,13 +206,17 @@ const VaultActions = {
   },
 
   unlockWithSecret: (slot, secret) => {
-    return () => unwrapWithSecret(slot, secret);
+    return (dispatch, getState) => {
+      const userId = deviceVaultId(getState().user.shellUser);
+      return unwrapWithSecret(slot, secret, userId);
+    };
   },
 
   unlockWithPasskey: (slot) => {
-    return () => {
+    return (dispatch, getState) => {
+      const userId = deviceVaultId(getState().user.shellUser);
       return unlockPasskey(slot.credential_id, prfSaltFromSlot(slot)).then(
-        (prf) => unwrapWithPrf(slot, prf)
+        (prf) => unwrapWithPrf(slot, prf, userId)
       );
     };
   },
@@ -210,35 +225,40 @@ const VaultActions = {
     return (dispatch, getState) => {
       const salt = randomBytes(32);
       const user = getState().user.shellUser || {};
+      const userId = deviceVaultId(user) || "device";
       return enrollPasskey({
-        userId: user.id || user.email || "seven23",
         userName: user.email || user.name || "Seven23",
         prfSalt: salt,
       }).then((enrolled) => {
-        return wrapWithPrf(cipher, enrolled.prf, salt).then((wrapped) => {
-          return dispatch(
-            createSlot({
-              ...wrapped,
-              label: label || "Passkey",
-              credential_id: enrolled.credentialId,
-            })
-          );
-        });
+        return wrapWithPrf(cipher, enrolled.prf, salt, userId).then(
+          (wrapped) => {
+            return dispatch(
+              createSlot({
+                ...wrapped,
+                label: label || "Passkey",
+                credential_id: enrolled.credentialId,
+              })
+            );
+          }
+        );
       });
     };
   },
 
   enrollSecretSlot: (cipher, secret, kind, label) => {
-    return (dispatch) => {
-      return wrapWithSecret(cipher, secret, kind).then((wrapped) => {
-        return dispatch(
-          createSlot({
-            ...wrapped,
-            label,
-            credential_id: "",
-          })
-        );
-      });
+    return (dispatch, getState) => {
+      const userId = deviceVaultId(getState().user.shellUser);
+      return wrapWithSecret(cipher, secret, kind, undefined, userId).then(
+        (wrapped) => {
+          return dispatch(
+            createSlot({
+              ...wrapped,
+              label,
+              credential_id: "",
+            })
+          );
+        }
+      );
     };
   },
 };

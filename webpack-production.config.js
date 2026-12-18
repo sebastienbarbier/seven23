@@ -19,7 +19,7 @@ const config = {
   mode: MODE,
   entry: [path.join(__dirname, "/src/app/app.js")],
   // Render source-map file for final build
-  devtool: "source-map",
+  devtool: false,
   // output config
   output: {
     path: buildPath, // Path of output file
@@ -47,6 +47,10 @@ const config = {
     new CopyWebpackPlugin(
       {
           patterns: [
+              {
+                from: "src/www/html/splash.js",
+                to: "splash.js",
+              },
               {
                 from: "src/www/html/index.html",
                 to: "app/index.html",
@@ -83,7 +87,7 @@ const config = {
       exclude: [
         /.*\/images\/how-to-install\/.*$/,
       ],
-      disableDevLogs: false,
+      disableDevLogs: true,
       mode: MODE,
       include: [
         /\.html$/,

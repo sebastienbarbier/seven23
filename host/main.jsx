@@ -1,21 +1,31 @@
 import { createRoot } from "react-dom/client";
 import { loadHostConfig } from "./loadHostConfig.js";
+import { isAllowedServerUrl, isSameOriginMessage } from "../src/app/shell/urlPolicy.js";
 
 window.addEventListener("message", (event) => {
+  if (!isSameOriginMessage(event)) {
+    return;
+  }
   const data = event.data;
   if (!data || data.source !== "seven23" || data.type !== "server") {
     return;
   }
-  const url = String(data.url || "");
-  if (!/^https?:\/\//.test(url)) {
+  const url = String(data.url || "").replace(/\/+$/, "");
+  if (!isAllowedServerUrl(url)) {
     return;
   }
   const booted = sessionStorage.getItem("seven23.host.booted");
   if (url === booted) {
     return;
   }
-  localStorage.setItem("seven23.host.server", url.replace(/\/+$/, ""));
-  sessionStorage.setItem("seven23.host.booted", url.replace(/\/+$/, ""));
+  const accepted = window.confirm(
+    "Switch Seven23 to " + url + "? Sign-in will use that server's Shellui Identity."
+  );
+  if (!accepted) {
+    return;
+  }
+  localStorage.setItem("seven23.host.server", url);
+  sessionStorage.setItem("seven23.host.booted", url);
   window.location.reload();
 });
 

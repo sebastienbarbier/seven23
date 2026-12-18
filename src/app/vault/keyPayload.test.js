@@ -1,22 +1,32 @@
-import { decodeKeyPayload, encodeKeyPayload } from "./keyPayload";
+import {
+  openKeyTransfer,
+  readKeyTransfer,
+  sealKeyTransfer,
+} from "./keyPayload";
 
-test("a vault key round trips through the versioned payload", () => {
+test("a sealed key round trips only with the pairing code", async () => {
   const cipher = "ab".repeat(32);
-  const payload = encodeKeyPayload(cipher);
-  expect(payload).toBe("seven23-key:v1:" + cipher);
-  expect(decodeKeyPayload(payload)).toBe(cipher);
+  const now = 1_700_000_000_000;
+  const sealed = await sealKeyTransfer(cipher, now);
+  expect(sealed.payload.startsWith("seven23-key:v2:")).toBe(true);
+  expect(sealed.payload.includes(cipher)).toBe(false);
+  expect(readKeyTransfer(sealed.payload).expires).toBe(now + 60000);
+  await expect(
+    openKeyTransfer(sealed.payload, sealed.code, now + 1000)
+  ).resolves.toBe(cipher);
+  await expect(
+    openKeyTransfer(sealed.payload, "WRONG-CODE", now + 1000)
+  ).resolves.toBe(null);
+  await expect(
+    openKeyTransfer(sealed.payload, sealed.code, now + 120000)
+  ).resolves.toBe(null);
 });
 
-test("whitespace around a scanned payload is ignored", () => {
-  expect(decodeKeyPayload("  seven23-key:v1:abc123 \n")).toBe("abc123");
+test("raw v1 keys and other codes are rejected", () => {
+  expect(readKeyTransfer("seven23-key:v1:abc")).toBe(null);
+  expect(readKeyTransfer("https://example.com")).toBe(null);
 });
 
-test("other codes and empty keys are rejected", () => {
-  expect(encodeKeyPayload("")).toBe(null);
-  expect(encodeKeyPayload("has space")).toBe(null);
-  expect(encodeKeyPayload(null)).toBe(null);
-  expect(decodeKeyPayload("https://example.com")).toBe(null);
-  expect(decodeKeyPayload("seven23-key:v2:abc")).toBe(null);
-  expect(decodeKeyPayload("seven23-key:v1:")).toBe(null);
-  expect(decodeKeyPayload("seven23-key:v1:bad key")).toBe(null);
+test("an empty cipher is not sealed", async () => {
+  await expect(sealKeyTransfer("  ")).resolves.toBe(null);
 });

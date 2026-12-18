@@ -1,5 +1,4 @@
 import axios from "axios";
-import md5 from "blueimp-md5";
 import encryption from "../encryption";
 
 import AppActions from "./AppActions";
@@ -16,7 +15,12 @@ import {
   requestShellLogout,
 } from "../shell/session";
 import { joinServerUrl } from "../utils/url";
-import { deviceVaultId, readDeviceVault } from "../vault/device";
+import {
+  clearDeviceKey,
+  deviceVaultId,
+  loadDeviceKey,
+  readSessionCipher,
+} from "../vault/device";
 import AccountsActions from "./AccountsActions";
 import ServerActions from "./ServerActions";
 
@@ -27,7 +31,6 @@ import {
   UPDATE_ENCRYPTION,
   USER_CHANGE_THEME,
   USER_FETCH_PROFILE,
-  USER_FETCH_TOKEN,
   USER_LOGIN,
   USER_LOGOUT,
   USER_LOGOUT_LOADING,
@@ -65,21 +68,27 @@ var UserActions = {
           dispatch({ type: SHELL_SESSION, token: null });
           return null;
         }
-        const cached = readDeviceVault(deviceVaultId(session.user));
-        const cipher =
-          getState().user.cipher || (cached && cached.cipher) || "";
-        dispatch({
-          type: SHELL_SESSION,
-          token: session.token,
-          shellUser: session.user,
-          isStaff: session.isStaff,
-          isCompanyOwner: session.isCompanyOwner,
-          cipher,
-        });
-        if (cipher) {
-          dispatch({ type: UPDATE_ENCRYPTION, cipher });
-        }
-        return session;
+        const userId = deviceVaultId(session.user) || "device";
+        const cipher = readSessionCipher(userId) || "";
+        return loadDeviceKey(userId)
+          .catch(() => null)
+          .then((deviceKey) => {
+            if (deviceKey) {
+              encryption.restore(deviceKey);
+            }
+            dispatch({
+              type: SHELL_SESSION,
+              token: session.token,
+              shellUser: session.user,
+              isStaff: session.isStaff,
+              isCompanyOwner: session.isCompanyOwner,
+              cipher,
+            });
+            if (cipher) {
+              dispatch({ type: UPDATE_ENCRYPTION, cipher });
+            }
+            return session;
+          });
       });
     };
   },
@@ -99,34 +108,8 @@ var UserActions = {
     };
   },
 
-  fetchToken: (username, password, recovering = false) => {
-    return (dispatch, getState) => {
-      return axios({
-        url: "/api/api-token-auth",
-        method: "POST",
-        data: {
-          username: username,
-          password: password,
-        },
-      })
-        .then((json) => {
-          const { token } = json.data;
-          const cipher = md5(password);
-
-          if (!recovering) {
-            encryption.key(cipher);
-            dispatch({
-              type: USER_FETCH_TOKEN,
-              token,
-              cipher,
-            });
-          }
-          return Promise.resolve(token);
-        })
-        .catch((exception) => {
-          return Promise.reject(exception);
-        });
-    };
+  fetchToken: () => {
+    return () => Promise.reject(new Error("Password sign-in was removed."));
   },
 
   fetchProfile: (token) => {
@@ -194,6 +177,8 @@ var UserActions = {
 
           requestShellLogout();
           encryption.reset();
+          const userId = deviceVaultId(getState().user.shellUser);
+          clearDeviceKey(userId);
 
           const { account, accounts } = getState();
           const remote_accounts = getState().accounts.remote.map((c) => c.id);
@@ -293,43 +278,53 @@ var UserActions = {
   delete: () => {
     return (dispatch, getState) => {
       const state = getState();
+      if (!state.user.cipher && !encryption._key) {
+        return Promise.reject({
+          unlock: "Unlock this device before deleting the account.",
+        });
+      }
       const token = state.user.token;
-      const identity =
-        (state.server.shellui && state.server.shellui.identity_url) ||
-        "https://id.eu.shellui.com";
       const headers = { Authorization: "Bearer " + token };
       return axios({
-        url: joinServerUrl(identity, "/api/v1/user"),
+        url: "/api/v1/user/delete",
         method: "DELETE",
         headers,
-        data: { confirm: true },
-      })
-        .catch((error) => {
-          const kind = classifyDeleteError(error);
-          if (kind === "owner") {
-            return Promise.reject({
-              owner:
-                "Shellui refused to delete this account because you are the last owner of the company. Make another member an owner, then try again.",
-            });
-          }
-          if (kind === "reauth") {
-            return Promise.reject({
-              reauth:
-                "For your security, sign in again. Shellui only deletes an account in the few minutes after a fresh sign-in.",
-            });
-          }
-          const data = error && error.response ? error.response.data : null;
-          return Promise.reject(
-            data || { detail: "Could not delete the Shellui account." }
-          );
+      }).then(() => {
+        const identity =
+          state.server.shellui && state.server.shellui.identity_url;
+        if (!identity) {
+          return { identityDeleted: false };
+        }
+        return axios({
+          url: joinServerUrl(identity, "/api/v1/user"),
+          method: "DELETE",
+          headers,
+          data: { confirm: true },
         })
-        .then(() => {
-          return axios({
-            url: "/api/v1/user/delete",
-            method: "DELETE",
-            headers,
+          .then(() => ({ identityDeleted: true }))
+          .catch((error) => {
+            const kind = classifyDeleteError(error);
+            if (kind === "owner") {
+              return Promise.reject({
+                dataDeleted: true,
+                owner:
+                  "Your Seven23 data was deleted. Shellui refused to delete the identity because you are the last owner of the company. Make another member an owner, then try again.",
+              });
+            }
+            if (kind === "reauth") {
+              return Promise.reject({
+                dataDeleted: true,
+                reauth:
+                  "Your Seven23 data was deleted. Sign in again so Shellui can delete the identity account. It only allows that for a few minutes after sign-in.",
+              });
+            }
+            return Promise.reject({
+              dataDeleted: true,
+              detail:
+                "Your Seven23 data was deleted. The Shellui account could not be deleted yet. Try again after signing in.",
+            });
           });
-        });
+      });
     };
   },
 
@@ -357,56 +352,11 @@ var UserActions = {
     };
   },
 
-  changePassword: (data) => {
-    return (dispatch, getState) => {
-      return new Promise((resolve, reject) => {
-        if (getState().sync.counter > 0) {
-          dispatch({
-            type: SNACKBAR,
-            snackbar: {
-              message:
-                "Password update failed because of unsynced modification. Sync then try again.",
-            },
-          });
-          resolve();
-        } else {
-          axios({
-            url: "/api/v1/rest-auth/password/change/",
-            method: "POST",
-            headers: {
-              Authorization: "Bearer " + getState().user.token,
-            },
-            data: data,
-          })
-            .then((response) => {
-              // Update user cipher
-              const cipher = md5(data.new_password1);
-              const old_cipher = getState().user.cipher;
-
-              const { token } = getState().user;
-              encryption.key(cipher);
-              dispatch({
-                type: UPDATE_ENCRYPTION,
-                cipher,
-              });
-
-              dispatch(
-                UserActions.updateServerEncryption(token, cipher, old_cipher)
-              )
-                .then((_) => {
-                  resolve();
-                })
-                .catch((_) => {
-                  reject();
-                });
-            })
-            .catch((error) => {
-              console.error(error);
-              reject(error.response.data);
-            });
-        }
-      });
-    };
+  changePassword: () => {
+    return () =>
+      Promise.reject(
+        new Error("Password changes were removed. Use the vault passphrase.")
+      );
   },
 
   revokeToken: () => {

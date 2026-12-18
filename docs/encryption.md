@@ -8,11 +8,13 @@ The project uses the recommended [`panva/jose`](https://github.com/panva/jose) l
 
 ## Secret Key
 
-The master encryption key (the `cipher` string passed to `encryption.key`) is generated in the browser for new vaults. Existing data keeps the previous key, including the MD5 of the old password, so nothing is re-encrypted.
+The master key is a random 256-bit value generated in the browser. Legacy data is re-encrypted under a new random key after the old password proves it can decrypt an existing blob. Until that re-encryption finishes, the old ciphertext remains under the previous key.
 
-That key is wrapped with AES-GCM before it is sent to the server. Wrapping keys come from a recovery key, a vault passphrase (PBKDF2-SHA256), or a passkey (WebAuthn PRF). The server stores the wrapped key, salt, and IV only. It never receives the master key.
+The key is imported as a non-extractable AES-KW key and stored in IndexedDB for this device. It is not written to localStorage. Sign-out deletes that device key. The recovery key is shown once and is not stored on the device.
 
-Once a device has unwrapped the key, the key stays in local storage on that device. A later sign-in or access-token refresh does not ask for it again.
+A QR handoff encrypts the key with a pairing code for 60 seconds. The QR image does not contain the raw key.
+
+The server still receives account currency ids, category ids, and a placeholder account name. The real account name is stored inside the encrypted preferences. Transaction amounts and notes stay inside the encrypted blob.
 
 :::{note}
 Save the recovery key. Without a recovery key, a passkey, or the vault passphrase, the encryption key cannot be restored.

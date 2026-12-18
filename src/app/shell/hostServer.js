@@ -10,7 +10,7 @@ export function publishServerUrl(url) {
   if (typeof window !== "undefined" && window.parent !== window) {
     window.parent.postMessage(
       { source: "seven23", type: "server", url: normalized },
-      "*"
+      window.location.origin
     );
   }
   return normalized;

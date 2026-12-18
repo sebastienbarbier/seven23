@@ -1,7 +1,7 @@
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
 
-export const PASSPHRASE_ITERATIONS = 310000;
+export const PASSPHRASE_ITERATIONS = 600000;
 export const RECOVERY_ITERATIONS = 210000;
 
 const RECOVERY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -75,10 +75,14 @@ export async function importRawAesKey(rawBytes) {
   ]);
 }
 
-export async function wrapCipherWithKey(aesKey, cipher) {
+export async function wrapCipherWithKey(aesKey, cipher, additionalData) {
   const iv = randomBytes(12);
+  const params = { name: "AES-GCM", iv };
+  if (additionalData) {
+    params.additionalData = additionalData;
+  }
   const wrapped = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv },
+    params,
     aesKey,
     textEncoder.encode(cipher)
   );
@@ -88,9 +92,18 @@ export async function wrapCipherWithKey(aesKey, cipher) {
   };
 }
 
-export async function unwrapCipherWithKey(aesKey, ivB64, wrappedB64) {
+export async function unwrapCipherWithKey(
+  aesKey,
+  ivB64,
+  wrappedB64,
+  additionalData
+) {
+  const params = { name: "AES-GCM", iv: b64ToBytes(ivB64) };
+  if (additionalData) {
+    params.additionalData = additionalData;
+  }
   const plain = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: b64ToBytes(ivB64) },
+    params,
     aesKey,
     b64ToBytes(wrappedB64)
   );
@@ -114,11 +127,15 @@ export function slotIterations(slot) {
   return PASSPHRASE_ITERATIONS;
 }
 
-export async function wrapWithSecret(cipher, secret, kind, iterations) {
+export async function wrapWithSecret(cipher, secret, kind, iterations, userId) {
   const salt = randomBytes(16);
   const rounds = kdfIterations(kind, iterations);
   const key = await deriveAesKey(secret, salt, rounds);
-  const wrapped = await wrapCipherWithKey(key, cipher);
+  const wrapped = await wrapCipherWithKey(
+    key,
+    cipher,
+    userId ? vaultAad(userId) : undefined
+  );
   return {
     kind,
     salt: bytesToB64(salt),
@@ -128,15 +145,50 @@ export async function wrapWithSecret(cipher, secret, kind, iterations) {
   };
 }
 
-export async function unwrapWithSecret(slot, secret) {
+export async function unwrapWithSecret(slot, secret, userId) {
   const iterations = slotIterations(slot);
   const key = await deriveAesKey(secret, b64ToBytes(slot.salt), iterations);
-  return unwrapCipherWithKey(key, slot.iv, slot.wrapped_key);
+  return unwrapCipherWithKey(
+    key,
+    slot.iv,
+    slot.wrapped_key,
+    userId ? vaultAad(userId) : undefined
+  );
 }
 
-export async function wrapWithPrf(cipher, prfBytes, prfSalt) {
-  const key = await importRawAesKey(prfBytes);
-  const wrapped = await wrapCipherWithKey(key, cipher);
+export function vaultAad(userId) {
+  return textEncoder.encode("seven23|" + (userId || ""));
+}
+
+async function importPrfKey(prfBytes) {
+  const material = await crypto.subtle.importKey(
+    "raw",
+    prfBytes,
+    "HKDF",
+    false,
+    ["deriveKey"]
+  );
+  return crypto.subtle.deriveKey(
+    {
+      name: "HKDF",
+      hash: "SHA-256",
+      salt: textEncoder.encode("seven23-prf-v1"),
+      info: textEncoder.encode("aes-gcm"),
+    },
+    material,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+
+export async function wrapWithPrf(cipher, prfBytes, prfSalt, userId) {
+  const key = await importPrfKey(prfBytes);
+  const wrapped = await wrapCipherWithKey(
+    key,
+    cipher,
+    userId ? vaultAad(userId) : undefined
+  );
   return {
     kind: "passkey_prf",
     salt: bytesToB64(prfSalt),
@@ -146,9 +198,14 @@ export async function wrapWithPrf(cipher, prfBytes, prfSalt) {
   };
 }
 
-export async function unwrapWithPrf(slot, prfBytes) {
-  const key = await importRawAesKey(prfBytes);
-  return unwrapCipherWithKey(key, slot.iv, slot.wrapped_key);
+export async function unwrapWithPrf(slot, prfBytes, userId) {
+  const key = await importPrfKey(prfBytes);
+  return unwrapCipherWithKey(
+    key,
+    slot.iv,
+    slot.wrapped_key,
+    userId ? vaultAad(userId) : undefined
+  );
 }
 
 export function prfSaltFromSlot(slot) {

@@ -150,17 +150,7 @@
         opacity: 0;
       }
     </style>
-    <script type="text/javascript">
-      var height = Math.max(
-        document.documentElement.clientHeight,
-        window.innerHeight || 0
-      );
-      height += parseInt(getComputedStyle(document.documentElement).getPropertyValue('--safe-area-inset-top'));
-      height += parseInt(getComputedStyle(document.documentElement).getPropertyValue('--safe-area-inset-bottom'));
-      var svg = document.getElementById("splashscreen").children[0];
-      svg.style.top = height / 2 - svg.getBoundingClientRect().height / 2 + "px";
-      svg.classList.add("show");
-    </script>
+    <script src="/splash.js"></script>
     <script src="/app.js"></script>
   </body>
 </html>

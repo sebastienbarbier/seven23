@@ -51,6 +51,9 @@ var AccountsActions = {
                     .decrypt(account.preferences)
                     .then((json) => {
                       account.preferences = json;
+                      if (json && json.name) {
+                        account.name = json.name;
+                      }
                       resolve();
                     })
                     .catch(reject);
@@ -87,9 +90,14 @@ var AccountsActions = {
         });
         return Promise.resolve(account);
       } else {
+        const realName = account.name;
         const non_encrypted_preferences = account.preferences;
-        return encryption.encrypt(non_encrypted_preferences).then((json) => {
+        const preferences = Object.assign({}, non_encrypted_preferences || {}, {
+          name: realName,
+        });
+        return encryption.encrypt(preferences).then((json) => {
           account.preferences = json;
+          account.name = "Account";
           // We push on server then update local instance with recieved id.
           return axios({
             url: "/api/v1/accounts",
@@ -100,7 +108,8 @@ var AccountsActions = {
             data: account,
           })
             .then((response) => {
-              response.data.preferences = non_encrypted_preferences;
+              response.data.name = realName;
+              response.data.preferences = preferences;
               dispatch({
                 type: ACCOUNTS_CREATE_REQUEST,
                 account: response.data,

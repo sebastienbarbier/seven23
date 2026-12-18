@@ -8,36 +8,14 @@ let lastAppearance = null;
 let shellReady = null;
 const tokenWaiters = new WeakSet();
 
-function claimsFromToken(token) {
-  if (!token || token.split(".").length < 2) {
-    return { isStaff: false, isCompanyOwner: false };
-  }
-  try {
-    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const json = JSON.parse(atob(payload));
-    const meta =
-      json.user_metadata && typeof json.user_metadata === "object"
-        ? json.user_metadata
-        : {};
-    return {
-      isStaff: json.is_staff === true || meta.is_staff === true,
-      isCompanyOwner: meta.is_company_owner === true,
-    };
-  } catch {
-    return { isStaff: false, isCompanyOwner: false };
-  }
-}
-
 export function normalizeSession(settings) {
   const user = settings && settings.user ? settings.user : null;
   const token = settings && settings.accessToken ? settings.accessToken : null;
-  const claims = claimsFromToken(token);
   return {
     token,
     user,
-    isStaff: Boolean(user && user.isStaff) || claims.isStaff,
-    isCompanyOwner:
-      Boolean(user && user.isCompanyOwner) || claims.isCompanyOwner,
+    isStaff: Boolean(user && user.isStaff),
+    isCompanyOwner: Boolean(user && user.isCompanyOwner),
   };
 }
 

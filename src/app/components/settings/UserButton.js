@@ -2,7 +2,6 @@
  * In this file, we create a React component
  * which incorporates components provided by Material-UI.
  */
-import md5 from "blueimp-md5";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
@@ -49,9 +48,7 @@ export default function UserButton({ direction = "bottom" }) {
 
   const [open, setOpen] = useState(false);
   const [anchorEl, setAnchorEl] = useState(null);
-
   const [first_letter, setFirstLetter] = useState(null);
-  const [gravatar, setGravatar] = useState();
   const [nomadlist, setNomadlist] = useState(
     networks && networks.nomadlist && networks.nomadlist.data
       ? networks.nomadlist.data.photo || null
@@ -66,8 +63,6 @@ export default function UserButton({ direction = "bottom" }) {
         ? profile.first_name[0]
         : profile.username[0];
       setFirstLetter(first_letter);
-
-      setGravatar(`https://www.gravatar.com/avatar/${md5(profile.email)}?d=mp`);
     }
   }, [profile]);
 
@@ -110,14 +105,16 @@ export default function UserButton({ direction = "bottom" }) {
     if (profile.profile.avatar == "GRAVATAR") {
       avatar_component = (
         <Avatar
-          src={gravatar}
           style={{
             height: 30,
             width: 30,
             marginTop: 1,
             background: "rgba(0, 0, 0, 0.3)",
+            color: "white",
           }}
-        />
+        >
+          {first_letter}
+        </Avatar>
       );
     }
 

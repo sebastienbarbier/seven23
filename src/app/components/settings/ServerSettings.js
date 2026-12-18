@@ -1,3 +1,4 @@
+import DOMPurify from "dompurify";
 import moment from "moment";
 
 import { useState } from "react";
@@ -32,8 +33,6 @@ import UserActions from "../../actions/UserActions";
 export default function ServerSettings() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-
-  const token = useSelector((state) => state.user.token);
   const server = useSelector((state) => state.server);
   const last_sync = useSelector((state) => state.server.last_sync);
   const last_edited = useSelector((state) => state.server.last_edited);
@@ -171,9 +170,6 @@ export default function ServerSettings() {
                 secondary={server.allow_account_creation ? "Enable" : "Disable"}
               />
             </ListItem>
-            <ListItem>
-              <ListItemText primary="Authentication Token" secondary={token} />
-            </ListItem>
           </>
         )}
         <ListItem button onClick={_revokePassword}>
@@ -221,7 +217,22 @@ export default function ServerSettings() {
                 </h3>
                 <div
                   dangerouslySetInnerHTML={{
-                    __html: server.terms_and_conditions,
+                    __html: DOMPurify.sanitize(server.terms_and_conditions, {
+                      ALLOWED_TAGS: [
+                        "p",
+                        "br",
+                        "strong",
+                        "em",
+                        "ul",
+                        "ol",
+                        "li",
+                        "a",
+                        "h1",
+                        "h2",
+                        "h3",
+                      ],
+                      ALLOWED_ATTR: ["href"],
+                    }),
                   }}
                 />
               </div>

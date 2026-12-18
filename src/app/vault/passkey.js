@@ -1,7 +1,5 @@
 import { bytesToB64, b64ToBytes, randomBytes } from "./crypto";
 
-const textEncoder = new TextEncoder();
-
 export async function passkeyPrfAvailable() {
   if (
     typeof window === "undefined" ||
@@ -34,9 +32,9 @@ export async function enrollPasskey({ userId, userName, prfSalt }) {
   const credential = await navigator.credentials.create({
     publicKey: {
       challenge: randomBytes(32),
-      rp: { name: "Seven23" },
+      rp: { name: "Seven23", id: window.location.hostname },
       user: {
-        id: textEncoder.encode(String(userId || "seven23")),
+        id: randomBytes(16),
         name: userName || "Seven23",
         displayName: userName || "Seven23",
       },

@@ -1,4 +1,5 @@
 import { API_DEFAULT_URL } from "../constants";
+import { isAllowedServerUrl } from "./urlPolicy";
 
 export const SHELLUI_DEFAULT_IDENTITY = "https://id.eu.shellui.com";
 export const SHELLUI_DEFAULT_COMPANY_ID = 8;
@@ -23,11 +24,14 @@ export function resolveShellui(shellui) {
     source !== null &&
     Object.prototype.hasOwnProperty.call(source, "company_id");
 
+  const identity = trimSlash(source && source.identity_url);
+  const admin = trimSlash(source && source.admin_url);
   return {
-    identity_url:
-      trimSlash(source && source.identity_url) || SHELLUI_DEFAULT_IDENTITY,
+    identity_url: isAllowedServerUrl(identity)
+      ? identity
+      : SHELLUI_DEFAULT_IDENTITY,
     company_id: hasCompany ? source.company_id : SHELLUI_DEFAULT_COMPANY_ID,
-    admin_url: trimSlash(source && source.admin_url) || SHELLUI_DEFAULT_ADMIN,
+    admin_url: isAllowedServerUrl(admin) ? admin : SHELLUI_DEFAULT_ADMIN,
   };
 }
 
