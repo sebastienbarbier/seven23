@@ -58,6 +58,7 @@ export async function loadHostConfig() {
           appId: "seven23",
           hidden: true,
           useHashRouter: true,
+          canUpdateSettings: true,
         },
       ],
     },

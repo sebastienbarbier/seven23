@@ -26,6 +26,7 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 ### ✨ Feature
 
 - Sign in with Shellui (email magic link and GitHub, with Apple, Microsoft, and Google ready when the company enables them) inside a fullscreen `@shellui/core` host. Seven23 keeps its own interface, with no Shellui sidebar or top bar
+- Seven23's light and dark theme follows Shellui `appearance.colorScheme` (`light`, `dark`, or `system`). Changing dark mode in Seven23 settings updates the Shellui host, including the sign-in page
 - API calls use `Authorization: Bearer` and refresh a short-lived access token in the background, including a retry after a 401
 - Zero-knowledge vault: the master encryption key is wrapped in the browser (AES-GCM) into a recovery key, an optional passkey (WebAuthn PRF), and an optional vault passphrase (PBKDF2-SHA256). The server only stores the wrapped key. Once a device is unlocked, the key stays on that device
 - Existing encrypted data can be opened with the old password or the saved v1 encryption key and wrapped without re-encrypting transactions

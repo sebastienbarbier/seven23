@@ -10,7 +10,11 @@ import TransactionActions from "./TransactionActions";
 // Login stuff
 import storage from "../storage";
 import { classifyDeleteError } from "../shell/errors";
-import { loadSession, requestShellLogout } from "../shell/session";
+import {
+  loadSession,
+  publishColorScheme,
+  requestShellLogout,
+} from "../shell/session";
 import { joinServerUrl } from "../utils/url";
 import { deviceVaultId, readDeviceVault } from "../vault/device";
 import AccountsActions from "./AccountsActions";
@@ -80,13 +84,18 @@ var UserActions = {
     };
   },
 
-  setTheme: (theme = "light") => {
+  setTheme: (theme = "light", options = {}) => {
     if (theme !== "light" && theme !== "dark") {
-      throw new Error("wrong args to UserActions.setTheme", theme);
+      throw new Error("wrong args to UserActions.setTheme");
     }
-    return {
-      type: USER_CHANGE_THEME,
-      theme: theme,
+    return (dispatch) => {
+      dispatch({
+        type: USER_CHANGE_THEME,
+        theme: theme,
+      });
+      if (!options.fromShell) {
+        publishColorScheme(theme);
+      }
     };
   },
 

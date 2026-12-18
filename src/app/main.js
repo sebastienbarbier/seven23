@@ -13,6 +13,7 @@ import { ThemeProvider } from "@mui/material/styles";
 import { useTheme } from "./theme";
 
 import AppActions from "./actions/AppActions";
+import ShellThemeSync from "./shell/ShellThemeSync";
 
 // register Swiper custom elements. should be done only once
 // and it registers Swiper custom elements globally.
@@ -64,6 +65,7 @@ export const Main = () => {
 
   return (
     <ThemeProvider theme={theme}>
+      <ShellThemeSync />
       <RouterProvider router={createHashRouter(routes)} />
     </ThemeProvider>
   );

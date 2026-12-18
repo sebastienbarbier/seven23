@@ -1,6 +1,9 @@
 import { shellui } from "@shellui/sdk";
 
 import { publishServerUrl } from "./hostServer";
+import { appearanceWithColorScheme } from "./theme";
+
+let lastAppearance = null;
 
 let shellReady = null;
 const tokenWaiters = new WeakSet();
@@ -127,6 +130,46 @@ export function getBearerToken(force = false) {
           payload: {},
         });
       });
+    });
+  });
+}
+
+export function subscribeShellTheme(onChange) {
+  const apply = (data) => {
+    const settings = data && data.payload ? data.payload.settings : null;
+    const appearance = settings && settings.appearance;
+    if (!appearance) {
+      return;
+    }
+    lastAppearance = appearance;
+    onChange(appearance);
+  };
+  const stops = [
+    shellui.addMessageListener("SHELLUI_SETTINGS", apply),
+    shellui.addMessageListener("SHELLUI_SETTINGS_UPDATED", apply),
+  ];
+  shellui.sendMessageToParent({
+    type: "SHELLUI_SETTINGS_REQUESTED",
+    payload: {},
+  });
+  return () => {
+    stops.forEach((stop) => stop());
+  };
+}
+
+export function publishColorScheme(colorScheme) {
+  if (typeof window === "undefined" || window.parent === window) {
+    return Promise.resolve(false);
+  }
+  return ensureShell().then((embedded) => {
+    if (!embedded) {
+      return false;
+    }
+    const appearance = appearanceWithColorScheme(lastAppearance, colorScheme);
+    lastAppearance = appearance;
+    return shellui.sendMessageToParent({
+      type: "SHELLUI_SETTINGS_UPDATED",
+      payload: { settings: { appearance } },
     });
   });
 }
