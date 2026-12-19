@@ -153,10 +153,10 @@ export function publishColorScheme(colorScheme) {
 }
 
 export function requestShellLogin() {
-  if (typeof window === "undefined" || window.parent === window) {
+  if (typeof window === "undefined") {
     return false;
   }
-  shellui.navigate("/login");
+  window.dispatchEvent(new CustomEvent("seven23-sign-in"));
   return true;
 }
 

@@ -1,6 +1,7 @@
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 
+import Box from "@mui/material/Box";
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
 import ListItemIcon from "@mui/material/ListItemIcon";
@@ -18,6 +19,7 @@ import AppActions from "../../actions/AppActions";
 import UserActions from "../../actions/UserActions";
 
 import package_json from "../../../../package.json";
+import LegalNotices from "../login/LegalNotices";
 
 export default function AppSettings() {
   const dispatch = useDispatch();
@@ -88,6 +90,9 @@ export default function AppSettings() {
           />
         </ListItem>
       </List>
+      <Box sx={{ px: 2, pb: 3 }}>
+        <LegalNotices intro="Privacy and legal documents:" />
+      </Box>
     </div>
   );
 }

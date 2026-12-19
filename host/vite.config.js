@@ -17,7 +17,7 @@ export default defineConfig({
       "@shellui/config": path.resolve(root, "shellui-config.js"),
       "@mlc-ai/web-llm": path.resolve(root, "webllm-stub.js"),
     },
-    dedupe: ["react", "react-dom"],
+    dedupe: ["react", "react-dom", "@shellui/sdk"],
   },
   server: {
     port: 4173,

@@ -23,10 +23,13 @@
   }
   div.content {
     flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
     display: flex;
     overflow: auto;
     background: var(--primary-color);
     .contentWrapper {
+      min-height: 0;
       @media screen and (max-width: variables.$modalFullScreen - 1px) {
         border-radius: variables.$radiusCorner variables.$radiusCorner 0 0;
       }

@@ -33,6 +33,7 @@ import { isAllowedServerUrl } from "../../shell/urlPolicy";
 import UserActions from "../../actions/UserActions";
 
 import package_json from "../../../../package.json";
+import LegalNotices from "../login/LegalNotices";
 
 export default function SettingsNavigation(props) {
   const navigate = useNavigate();
@@ -246,6 +247,9 @@ export default function SettingsNavigation(props) {
         sx={{ opacity: 0.4, textAlign: "center", mb: 1, fontSize: "0.8em" }}
       >
         v{package_json.version}
+      </Typography>
+      <Typography component="div" sx={{ px: 2, pb: 2 }}>
+        <LegalNotices intro="Privacy and legal documents:" />
       </Typography>
     </div>
   );
