@@ -12,6 +12,7 @@ import Typography from "@mui/material/Typography";
 
 import { isStandAlone } from "../../utils/isStandAlone";
 import InstallApp from "../alerts/InstallApp";
+import LegalNotices from "../login/LegalNotices";
 
 export default function GetStarted(props) {
   const navigate = useNavigate();
@@ -59,6 +60,9 @@ export default function GetStarted(props) {
             {!isStandAlone && (
               <InstallApp className="showMobile" sx={{ mt: 4, mb: 4 }} />
             )}
+            <div style={{ marginTop: 24 }}>
+              <LegalNotices intro="Privacy and legal documents:" />
+            </div>
           </footer>
         </Container>
       </div>

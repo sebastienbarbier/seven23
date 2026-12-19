@@ -1,4 +1,3 @@
-import DOMPurify from "dompurify";
 import moment from "moment";
 
 import { useState } from "react";
@@ -12,23 +11,19 @@ import ListItemSecondaryAction from "@mui/material/ListItemSecondaryAction";
 import ListItemText from "@mui/material/ListItemText";
 import ListSubheader from "@mui/material/ListSubheader";
 
-import Card from "@mui/material/Card";
-import CardActions from "@mui/material/CardActions";
-import CardContent from "@mui/material/CardContent";
-import CardHeader from "@mui/material/CardHeader";
-import Modal from "@mui/material/Modal";
-
 import ArticleIcon from "@mui/icons-material/Article";
+import GavelIcon from "@mui/icons-material/Gavel";
+import PolicyIcon from "@mui/icons-material/Policy";
 import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
 import KeyboardArrowRight from "@mui/icons-material/KeyboardArrowRight";
 import LoopIcon from "@mui/icons-material/Loop";
-import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
 
 import Switch from "@mui/material/Switch";
 
 import AppActions from "../../actions/AppActions";
 import UserActions from "../../actions/UserActions";
+import { LegalDocumentDialog } from "../login/LegalNotices";
 
 export default function ServerSettings() {
   const dispatch = useDispatch();
@@ -42,11 +37,8 @@ export default function ServerSettings() {
   );
 
   const [isLoading, setIsLoading] = useState(false);
-  const [open, setOpen] = useState(false);
-  const terms_and_conditions_date = moment(
-    server.terms_and_conditions_date,
-    "YYYY-MM-DD"
-  ).format("MMMM Do,YYYY");
+  const [legalKind, setLegalKind] = useState(null);
+  const published = moment(server.terms_and_conditions_date, "YYYY-MM-DD");
 
   const _toggleAutoSync = () => {
     if (!isLoading) {
@@ -66,10 +58,6 @@ export default function ServerSettings() {
           setIsLoading(false);
         });
     }
-  };
-
-  const _toggleTermsAndCondition = () => {
-    setOpen(!open);
   };
 
   const _revokePassword = () => {
@@ -123,17 +111,37 @@ export default function ServerSettings() {
             />
           </ListItemSecondaryAction>
         </ListItem>
-        <ListItem button onClick={_toggleTermsAndCondition}>
+        <ListItem button onClick={() => setLegalKind("privacy")}>
+          <ListItemIcon>
+            <PolicyIcon />
+          </ListItemIcon>
+          <ListItemText
+            primary="Privacy Policy"
+            secondary="How Seven23 and this server handle data"
+          />
+          <KeyboardArrowRight />
+        </ListItem>
+        <ListItem button onClick={() => setLegalKind("terms")}>
           <ListItemIcon>
             <ArticleIcon />
           </ListItemIcon>
           <ListItemText
             primary="Terms and conditions"
             secondary={
-              server.terms_and_conditions
-                ? `Published on ${terms_and_conditions_date}`
-                : "NA"
+              server.terms_and_conditions && published.isValid()
+                ? "Published on " + published.format("MMMM D, YYYY")
+                : "Terms for this server"
             }
+          />
+          <KeyboardArrowRight />
+        </ListItem>
+        <ListItem button onClick={() => setLegalKind("legal")}>
+          <ListItemIcon>
+            <GavelIcon />
+          </ListItemIcon>
+          <ListItemText
+            primary="Legal notice"
+            secondary="Author, host, and licence"
           />
           <KeyboardArrowRight />
         </ListItem>
@@ -182,75 +190,10 @@ export default function ServerSettings() {
           />
         </ListItem>
       </List>
-
-      <Modal
-        aria-labelledby="simple-modal-title"
-        aria-describedby="simple-modal-description"
-        open={open}
-        onClose={_toggleTermsAndCondition}
-      >
-        <Card
-          sx={{
-            position: "absolute",
-            top: 40,
-            left: 40,
-            right: 40,
-            bottom: 40,
-            display: "flex",
-            flexDirection: "column",
-          }}
-        >
-          <CardHeader
-            title="Terms and conditions"
-            subheader="Terms and condition are defined by the hosting platform, and can be
-            different for every instance."
-          />
-          <CardContent style={{ overflow: "auto", flexShrink: 1, flexGrow: 1 }}>
-            {server.terms_and_conditions ? (
-              <div>
-                <h3>
-                  Publised on{" "}
-                  {moment(
-                    server.terms_and_conditions_date,
-                    "YYYY-MM-DD"
-                  ).format("MMMM Do,YYYY")}
-                </h3>
-                <div
-                  dangerouslySetInnerHTML={{
-                    __html: DOMPurify.sanitize(server.terms_and_conditions, {
-                      ALLOWED_TAGS: [
-                        "p",
-                        "br",
-                        "strong",
-                        "em",
-                        "ul",
-                        "ol",
-                        "li",
-                        "a",
-                        "h1",
-                        "h2",
-                        "h3",
-                      ],
-                      ALLOWED_ATTR: ["href"],
-                    }),
-                  }}
-                />
-              </div>
-            ) : (
-              <p>This server has no terms and conditions defined.</p>
-            )}
-          </CardContent>
-          <CardActions
-            style={{
-              display: "flex",
-              justifyContent: "flex-end",
-              padding: "10px 20px",
-            }}
-          >
-            <Button onClick={_toggleTermsAndCondition}>Close</Button>
-          </CardActions>
-        </Card>
-      </Modal>
+      <LegalDocumentDialog
+        kind={legalKind}
+        onClose={() => setLegalKind(null)}
+      />
     </div>
   );
 }

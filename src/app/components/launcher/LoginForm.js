@@ -3,7 +3,6 @@ import "./LoginForm.scss";
 import StorageIcon from "@mui/icons-material/Storage";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
 import KeyboardArrowRight from "@mui/icons-material/KeyboardArrowRight";
-import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Container from "@mui/material/Container";
 import List from "@mui/material/List";
@@ -15,21 +14,15 @@ import Stack from "@mui/material/Stack";
 import { useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
 
-import { requestShellLogin } from "../../shell/session";
 import useRouteTitle from "../../hooks/useRouteTitle";
 import ModalLayoutComponent from "../layout/ModalLayoutComponent";
+import LegalNotices from "../login/LegalNotices";
+import ShellSignIn from "../login/ShellSignIn";
 
 export default function LoginForm(props) {
   const navigate = useNavigate();
   const titleObject = useRouteTitle();
   const server = useSelector((state) => state.server);
-  const embedded = typeof window !== "undefined" && window.parent !== window;
-
-  const signIn = () => {
-    if (!requestShellLogin()) {
-      return;
-    }
-  };
 
   const handleCancel = () => {
     if (props.onClose) {
@@ -47,30 +40,8 @@ export default function LoginForm(props) {
           <ListSubheader disableSticky={true} sx={{ pt: 0.5 }}>
             Connect to {server.name}
           </ListSubheader>
-          <Container className="loginForm" sx={{ pb: 4 }}>
-            <Stack spacing={2} sx={{ marginTop: 2 }}>
-              <p>
-                Sign in with your email. Shellui sends a magic link, and you can
-                use GitHub. Apple, Microsoft, and Google appear here as soon as
-                they are enabled for this server.
-              </p>
-              {!embedded && (
-                <Alert severity="info">
-                  Open Seven23 from the app host to sign in. A local account
-                  still works without an account.
-                </Alert>
-              )}
-              <Button
-                variant="contained"
-                disableElevation
-                color="primary"
-                fullWidth
-                disabled={!embedded}
-                onClick={signIn}
-              >
-                Sign in
-              </Button>
-            </Stack>
+          <Container className="loginForm" sx={{ pb: 2 }}>
+            <ShellSignIn showLegal={false} />
           </Container>
           {!props.onClose && (
             <>
@@ -113,10 +84,13 @@ export default function LoginForm(props) {
         </>
       }
       footer={
-        <Stack direction="row" sx={{ width: "100%" }}>
-          <Button onClick={handleCancel} color="inherit">
-            Cancel
-          </Button>
+        <Stack spacing={1} sx={{ width: "100%", py: 0.5 }}>
+          <LegalNotices />
+          <Stack direction="row">
+            <Button onClick={handleCancel} color="inherit">
+              Cancel
+            </Button>
+          </Stack>
         </Stack>
       }
     />

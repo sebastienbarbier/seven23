@@ -89,6 +89,6 @@ services:
       - "8080:80"
 ```
 
-Point the Seven23 server so `/api/init` advertises `identity_url: http://localhost:8100` (and `company_id: null` until you create a company). Open the web app at `http://localhost:8080`. The fullscreen host loads Seven23 and sends people to Identity for email and GitHub sign-in.
+Point the Seven23 server so `/api/init` advertises `identity_url: http://localhost:8100` (and `company_id: null` until you create a company). Open the web app at `http://localhost:8080`. The fullscreen host loads Seven23. Sign-in stays in the Seven23 screens: an email magic link, and the OAuth providers that Identity has enabled for the company. The host still completes `/login/callback` and keeps the session.
 
 For a local shell during development, run `npm start` for the app and `npm run start:host` for the host at `http://localhost:4173`.

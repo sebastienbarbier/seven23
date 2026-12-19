@@ -23,6 +23,8 @@ import Box from "@mui/material/Box";
 import AppActions from "../actions/AppActions";
 import ServerActions from "../actions/ServerActions";
 import UserActions from "../actions/UserActions";
+import SignInDialog from "./login/SignInDialog";
+import { adoptLoginNotice } from "../shell/loginBridge";
 import TransactionActions from "../actions/TransactionActions";
 import useRouteTitle from "../hooks/useRouteTitle";
 
@@ -89,13 +91,43 @@ export default function Layout(props) {
       navigate(path);
     }
     dispatch(UserActions.restoreSession());
+    let ignoreNotice = false;
+    adoptLoginNotice().then((notice) => {
+      if (ignoreNotice || !notice) {
+        return;
+      }
+      if (nbAccount >= 1) {
+        dispatch(
+          AppActions.openModal(
+            <SignInDialog onClose={() => dispatch(AppActions.closeModal())} />
+          )
+        );
+        return;
+      }
+      navigate("/login");
+    });
 
     if (queryParameters.get("server")) {
       if (!isLogged) {
         dispatch(ServerActions.connect(queryParameters.get("server")));
       }
     }
+    return () => {
+      ignoreNotice = true;
+    };
   }, []);
+
+  useEffect(() => {
+    const openSignIn = () => {
+      dispatch(
+        AppActions.openModal(
+          <SignInDialog onClose={() => dispatch(AppActions.closeModal())} />
+        )
+      );
+    };
+    window.addEventListener("seven23-sign-in", openSignIn);
+    return () => window.removeEventListener("seven23-sign-in", openSignIn);
+  }, [dispatch]);
 
   // Store path in redux to reload last loaded page
   useEffect(() => {
