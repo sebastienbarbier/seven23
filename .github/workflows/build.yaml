@@ -47,11 +47,14 @@ jobs:
         env:
           CYPRESS_RECORD_KEY: ${{ secrets.CYPRESS_RECORD_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # The Cypress step above leaves http-server bound to 8080.
       - name: Cypress hosted sign-in
         uses: cypress-io/github-action@0e7f4b3b230a150d0d6fc4ab044a593e2c497601 # v7.4.11
         with:
           install: false
-          start: npm run serve:build http://127.0.0.1:8080
+          start: npx http-server ./build -s -H 127.0.0.1 -p 8081
+          wait-on: http://127.0.0.1:8081
+          config: baseUrl=http://127.0.0.1:8081
           config-file: ./cypress/config/cypress.hosted.config.js
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
