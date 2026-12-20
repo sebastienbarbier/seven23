@@ -32,6 +32,10 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 
 - Sign in again, for account deletion or a vault change, opens the Seven23 sign-in screen. It no longer opens the Shellui `/login` page
 
+### 🐛 Bug Fixes
+
+- Hosted sign-in stays on the Seven23 screen. The shell copies the iframe hash onto the host path, and it already owns `/login`. The app route is `/sign-in`. Magic links and provider sign-in still finish on `/login/callback`
+
 ## [3.0.0] - 2026-12-18
 
 ### ✨ Feature

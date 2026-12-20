@@ -12,6 +12,15 @@ import {
   sameRequest,
 } from "./loginProtocol";
 
+test("the app sign-in path stays on the host", () => {
+  expect(classifyAuthReturn("https://next.seven23.io/sign-in").action).toBe(
+    "stay"
+  );
+  expect(classifyAuthReturn("https://next.seven23.io/sign-in/").action).toBe(
+    "stay"
+  );
+});
+
 test("the shell login page returns to the app, with an error when one is present", () => {
   expect(classifyAuthReturn("https://app.seven23.io/login")).toEqual({
     action: "enter-app",

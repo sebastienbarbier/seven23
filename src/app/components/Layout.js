@@ -25,6 +25,7 @@ import ServerActions from "../actions/ServerActions";
 import UserActions from "../actions/UserActions";
 import SignInDialog from "./login/SignInDialog";
 import { adoptLoginNotice } from "../shell/loginBridge";
+import { SIGN_IN_PATH } from "../shell/signInRoute";
 import TransactionActions from "../actions/TransactionActions";
 import useRouteTitle from "../hooks/useRouteTitle";
 
@@ -104,7 +105,7 @@ export default function Layout(props) {
         );
         return;
       }
-      navigate("/login");
+      navigate(SIGN_IN_PATH);
     });
 
     if (queryParameters.get("server")) {

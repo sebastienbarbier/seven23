@@ -7,6 +7,7 @@ import { Link } from "react-router-dom";
 import ImportAccount from "../settings/accounts/ImportAccount";
 
 import useRouteTitle from "../../hooks/useRouteTitle";
+import { SIGN_IN_PATH } from "../../shell/signInRoute";
 
 import ModalLayoutComponent from "../layout/ModalLayoutComponent";
 
@@ -35,7 +36,7 @@ export default function CreateAccount(props) {
             spacing={2}
             style={{ justifyContent: "space-between" }}
           >
-            <Link to="/login">
+            <Link to={SIGN_IN_PATH}>
               <Button fullWidth color="inherit" variant="text">
                 Cancel
               </Button>
