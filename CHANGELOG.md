@@ -21,6 +21,17 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog-emoji/master/CHANGELOG.md
 -->
 
+## [Unreleased]
+
+### ✨ Feature
+
+- Sign-in stays inside Seven23. Email magic links and the OAuth providers enabled for the Shellui company (GitHub, Apple, Microsoft, Google, and any other provider Identity returns) use the app's Material UI, including light and dark mode. The fullscreen host still sends the magic link, stores the PKCE verifier, and finishes `/login/callback`
+- Privacy Policy, Terms, and the legal notice are available before sign-in, on the welcome screen, and in Settings. Server terms stay sanitized. The Seven23 website documents stay linked
+
+### 🚨 Changed
+
+- Sign in again, for account deletion or a vault change, opens the Seven23 sign-in screen. It no longer opens the Shellui `/login` page
+
 ## [3.0.0] - 2026-12-18
 
 ### ✨ Feature

@@ -8,13 +8,12 @@ import LinearProgress from "@mui/material/LinearProgress";
 import List from "@mui/material/List";
 import ListSubheader from "@mui/material/ListSubheader";
 import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
 
 import AppActions from "../../actions/AppActions";
 import ServerActions from "../../actions/ServerActions";
-import { requestShellLogin } from "../../shell/session";
+import LegalNotices from "../login/LegalNotices";
 import ServerForm from "../login/ServerForm";
-import TermsAndConditions from "../login/TermsAndConditions";
+import ShellSignIn from "../login/ShellSignIn";
 import ServerSelector from "./servers/ServerSelector";
 
 export default function SignInSignUp() {
@@ -22,15 +21,11 @@ export default function SignInSignUp() {
   const server = useSelector((state) => state.server);
   const isLoading = useSelector((state) => state.state.isConnecting);
   const isConnected = useSelector((state) => state.server.isConnected);
-  const embedded = typeof window !== "undefined" && window.parent !== window;
+  const isLogged = useSelector((state) => state.server.isLogged);
 
   useEffect(() => {
     dispatch(ServerActions.connect(server.url)).catch(() => {});
   }, []);
-
-  const signIn = () => {
-    requestShellLogin();
-  };
 
   return (
     <>
@@ -67,27 +62,19 @@ export default function SignInSignUp() {
         </Container>
       )}
       {isConnected && (
-        <Container sx={{ pt: 1 }}>
-          <Stack spacing={2} sx={{ maxWidth: 420 }}>
-            <Typography>
-              Sign in to sync an encrypted backup between devices. Shellui uses
-              your email. GitHub is available too, and Apple, Microsoft, and
-              Google show up when this server enables them.
-            </Typography>
-            {!embedded && (
-              <Alert severity="info">
-                Sign-in opens in the Shellui host. Use a local account if you
-                are viewing the app on its own.
-              </Alert>
+        <Container sx={{ pt: 1, pb: 3 }}>
+          <Stack spacing={2} sx={{ maxWidth: 480 }}>
+            {isLogged ? (
+              <>
+                <Alert severity="success">
+                  You are signed in. An encrypted backup can sync with this
+                  server.
+                </Alert>
+                <LegalNotices intro="Privacy and legal documents:" />
+              </>
+            ) : (
+              <ShellSignIn />
             )}
-            <Button
-              variant="contained"
-              disableElevation
-              disabled={!embedded}
-              onClick={signIn}
-            >
-              Sign in
-            </Button>
             <Button
               onClick={() =>
                 dispatch(
@@ -102,26 +89,6 @@ export default function SignInSignUp() {
             >
               Use another server
             </Button>
-            <Typography sx={{ fontSize: "0.8em", opacity: 0.8 }}>
-              By signing in, you agree to {server.name}&apos;s{" "}
-              <a
-                href="#"
-                onClick={(event) => {
-                  event.preventDefault();
-                  dispatch(
-                    AppActions.openModal(
-                      <TermsAndConditions
-                        onClose={() => dispatch(AppActions.closeModal())}
-                      />
-                    )
-                  );
-                }}
-              >
-                <strong>Terms and Conditions</strong> and{" "}
-                <strong>Privacy Statement</strong>
-              </a>
-              .
-            </Typography>
           </Stack>
         </Container>
       )}
