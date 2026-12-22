@@ -165,6 +165,19 @@ export function normalizeAuthSettings(payload) {
   };
 }
 
+/** Introduce the sign-in methods this server really offers. */
+export function signInIntro({ magicLink, providers }) {
+  const names = providers.map((provider) => provider.label);
+  const last = names.pop();
+  const list = names.length ? `${names.join(", ")} or ${last}` : last;
+  if (magicLink) {
+    return last
+      ? `Get a sign-in link by email, or continue with ${list}.`
+      : "Enter your email to get a sign-in link. No password needed.";
+  }
+  return last ? `Continue with ${list}.` : "";
+}
+
 const ERROR_COPY = {
   magic_link_staff_disabled:
     "Staff accounts cannot use an email link. Sign in with a provider instead.",

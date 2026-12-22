@@ -4,6 +4,7 @@ import {
   isValidEmail,
   loginErrorMessage,
   normalizeAuthSettings,
+  signInIntro,
 } from "./identityAuth";
 
 test("email addresses are checked without accepting spaces or huge values", () => {
@@ -162,4 +163,16 @@ test("a failed settings request stays a sign-in error", async () => {
       fetchImpl: () => Promise.reject(new Error("offline")),
     })
   ).rejects.toMatchObject({ code: "network" });
+});
+
+test("the intro names only the methods on offer", () => {
+  const providers = [describeProvider("github"), describeProvider("google")];
+  expect(signInIntro({ magicLink: true, providers: [] })).toMatch(/^Enter/);
+  expect(signInIntro({ magicLink: true, providers: [providers[0]] })).toBe(
+    "Get a sign-in link by email, or continue with GitHub."
+  );
+  expect(signInIntro({ magicLink: false, providers })).toBe(
+    "Continue with GitHub or Google."
+  );
+  expect(signInIntro({ magicLink: false, providers: [] })).toBe("");
 });

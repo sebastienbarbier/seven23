@@ -32,6 +32,7 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 
 ### 🚨 Changed
 
+- The sign-in screen introduces only the methods the server offers, such as email and GitHub
 - Sign in again, for account deletion or a vault change, opens the Seven23 sign-in screen. It no longer opens the Shellui `/login` page
 - Vault backup, passphrase, and unlock screens use the same side panel as sign-in, with a logout action
 - Security settings are now "Encryption and recovery", grouped by recovery, ways to unlock, and devices. After a reload, they ask to unlock the vault before a change
