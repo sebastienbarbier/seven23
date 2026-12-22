@@ -57,6 +57,7 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 - Text buttons and focused fields are readable in dark mode
 - "Check for update" in Dev tools checks the current service worker and shows the result
 - Settings rows respond to hover, keyboard focus, selection, and disabled state again
+- "Link another device" explains where to scan its QR code, and the code lasts 3 minutes instead of 1. The pairing code can be typed in lowercase, with spaces, or without dashes, and an expired code no longer looks like a wrong one
 
 ## [3.0.0] - 2026-12-18
 

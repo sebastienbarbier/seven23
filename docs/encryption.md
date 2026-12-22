@@ -12,7 +12,7 @@ The master key is a random 256-bit value generated in the browser. Legacy data i
 
 The key is imported as a non-extractable AES-KW key and stored in IndexedDB for this device. It is not written to localStorage. Sign-out deletes that device key. The recovery key is shown once and is not stored on the device.
 
-A QR handoff encrypts the key with a pairing code for 60 seconds. The QR image does not contain the raw key.
+A QR handoff encrypts the key with a pairing code for 3 minutes. The QR image does not contain the raw key.
 
 The server still receives account currency ids, category ids, and a placeholder account name. The real account name is stored inside the encrypted preferences. Transaction amounts and notes stay inside the encrypted blob.
 
