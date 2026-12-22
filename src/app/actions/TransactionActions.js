@@ -297,7 +297,8 @@ var TransactionsActions = {
                               url: getState().server.url,
                               token: getState().user.token,
                               currency: getState().account.currency,
-                              cipher: getState().user.cipher,
+                              cipher:
+                                getState().user.cipher || encryption.snapshot(),
                             });
                           }
                         } else if (
@@ -327,7 +328,7 @@ var TransactionsActions = {
                       url: getState().server.url,
                       token: getState().user.token,
                       currency: getState().account.currency,
-                      cipher: getState().user.cipher,
+                      cipher: getState().user.cipher || encryption.snapshot(),
                       transactions: response.data,
                       last_edited,
                     });
@@ -376,7 +377,7 @@ var TransactionsActions = {
           url: getState().server.url,
           token: getState().user.token,
           currency: getState().account.currency,
-          cipher: getState().user.cipher,
+          cipher: getState().user.cipher || encryption.snapshot(),
         });
       });
     };
@@ -415,7 +416,7 @@ var TransactionsActions = {
           url: getState().server.url,
           token: getState().user.token,
           currency: getState().account.currency,
-          cipher: getState().user.cipher,
+          cipher: getState().user.cipher || encryption.snapshot(),
         });
       });
     };
@@ -466,7 +467,7 @@ var TransactionsActions = {
           url: getState().server.url,
           token: getState().user.token,
           currency: getState().account.currency,
-          cipher: getState().user.cipher,
+          cipher: getState().user.cipher || encryption.snapshot(),
           transaction,
         });
       });
@@ -509,7 +510,7 @@ var TransactionsActions = {
           url: getState().server.url,
           token: getState().user.token,
           currency: getState().account.currency,
-          cipher: getState().user.cipher,
+          cipher: getState().user.cipher || encryption.snapshot(),
           transaction,
         });
       });

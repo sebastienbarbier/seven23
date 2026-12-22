@@ -25,6 +25,7 @@ import ServerActions from "../actions/ServerActions";
 import UserActions from "../actions/UserActions";
 import SignInDialog from "./login/SignInDialog";
 import { adoptLoginNotice } from "../shell/loginBridge";
+import { onFirstShellToken } from "../shell/session";
 import { SIGN_IN_PATH } from "../shell/signInRoute";
 import TransactionActions from "../actions/TransactionActions";
 import useRouteTitle from "../hooks/useRouteTitle";
@@ -91,7 +92,16 @@ export default function Layout(props) {
     ) {
       navigate(path);
     }
-    dispatch(UserActions.restoreSession());
+    // Stop listening once a session is in: a late message must not sign the
+    // user back in after a logout.
+    const stopWaiting = onFirstShellToken(() => {
+      dispatch(UserActions.restoreSession());
+    });
+    dispatch(UserActions.restoreSession()).then((session) => {
+      if (session) {
+        stopWaiting();
+      }
+    });
     let ignoreNotice = false;
     adoptLoginNotice().then((notice) => {
       if (ignoreNotice || !notice) {
@@ -115,6 +125,7 @@ export default function Layout(props) {
     }
     return () => {
       ignoreNotice = true;
+      stopWaiting();
     };
   }, []);
 
