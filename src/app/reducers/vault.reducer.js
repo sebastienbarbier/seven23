@@ -5,7 +5,6 @@ const initialState = {
   slots: [],
   hasVault: false,
   error: "",
-  knownCipher: "",
   // True when the unlock panel was opened from an already unlocked device.
   resumable: false,
 };

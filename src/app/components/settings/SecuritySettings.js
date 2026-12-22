@@ -29,6 +29,7 @@ import UserActions from "../../actions/UserActions";
 import VaultActions from "../../actions/VaultActions";
 import { slotDeleteFailure } from "../../shell/errors";
 import { requestShellLogin } from "../../shell/session";
+import { saveTextFile } from "../../utils/saveFile";
 import { clearDeviceKey, deviceVaultId } from "../../vault/device";
 import { generateRecoveryKey } from "../../vault/crypto";
 import { passkeyPrfAvailable } from "../../vault/passkey";
@@ -91,13 +92,8 @@ export default function SecuritySettings() {
   };
 
   const downloadAsFile = () => {
-    const dataStr =
-      "data:text/plain;charset=utf-8," + encodeURIComponent(recoveryKey);
     const date = moment().format("YYYY_MM_DD");
-    const dlElement = document.getElementById("downloadAnchorElem");
-    dlElement.setAttribute("href", dataStr);
-    dlElement.setAttribute("download", `seven23_recovery_key_${date}.txt`);
-    dlElement.click();
+    saveTextFile(`seven23_recovery_key_${date}.txt`, recoveryKey, "text/plain");
   };
 
   const issueRecovery = () => {
@@ -413,7 +409,6 @@ export default function SecuritySettings() {
           />
         </ListItemButton>
       </List>
-      <a id="downloadAnchorElem"></a>
     </div>
   );
 }

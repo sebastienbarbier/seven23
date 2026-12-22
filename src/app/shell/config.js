@@ -5,6 +5,7 @@ export const SHELLUI_DEFAULT_IDENTITY = "https://id.eu.shellui.com";
 export const SHELLUI_DEFAULT_COMPANY_ID = 8;
 export const SHELLUI_DEFAULT_ADMIN = "https://admin.shellui.com";
 export const HOST_SERVER_KEY = "seven23.host.server";
+export const HOST_BOOTED_KEY = "seven23.host.booted";
 
 function trimSlash(value) {
   if (typeof value !== "string") {

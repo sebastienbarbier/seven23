@@ -7,8 +7,8 @@
     "test": "npx jest --coverage",
     "test:watch": "npx jest --coverage --watch",
     "start:host": "vite --config host/vite.config.js",
-    "build": "webpack --config webpack-production.config.js && vite build --config host/vite.config.js && cp host/sw.js build/sw.js && cp build/index.html build/404.html && cp build/index.html build/401.html",
-    "build:no-progress": "webpack --config webpack-production.config.js && vite build --config host/vite.config.js && cp host/sw.js build/sw.js && cp build/index.html build/404.html && cp build/index.html build/401.html",
+    "build": "webpack --config webpack-production.config.js && vite build --config host/vite.config.js && node scripts/build-host-sw.js && cp build/index.html build/404.html && cp build/index.html build/401.html",
+    "build:no-progress": "webpack --config webpack-production.config.js && vite build --config host/vite.config.js && node scripts/build-host-sw.js && cp build/index.html build/404.html && cp build/index.html build/401.html",
     "serve:build": "npx http-server ./build -s -H localhost -p 8080 ",
     "backend": "docker run --env-file ./.env -p 8000:8000 -t -i sebastienbarbier/seven23",
     "format": "prettier --trailing-comma es5 --write '{src,__{tests,mocks}__}/**/*.js' --plugin=prettier-plugin-organize-imports --check",
@@ -123,5 +123,24 @@
     "uuid": "^14.0.3",
     "workbox-webpack-plugin": "^7.4.1",
     "workbox-window": "^7.4.1"
+  },
+  "overrides": {
+    "css-what": "^8.1.0",
+    "workbox-build": {
+      "glob": "^14.0.9"
+    },
+    "test-exclude": {
+      "glob": "^14.0.9",
+      "minimatch": "^11.0.13"
+    },
+    "@jest/reporters": {
+      "glob": "^14.0.9"
+    },
+    "jest-config": {
+      "glob": "^14.0.9"
+    },
+    "jest-runtime": {
+      "glob": "^14.0.9"
+    }
   }
 }

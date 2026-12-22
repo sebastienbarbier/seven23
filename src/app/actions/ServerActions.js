@@ -9,6 +9,7 @@ import {
   SERVER_ERROR,
   SERVER_INIT,
   SERVER_REMOVE,
+  SERVER_SELECT,
   SERVER_SYNC,
   SERVER_SYNCED,
   SERVER_UNDER_MAINTENANCE,
@@ -23,7 +24,8 @@ import CurrenciesActions from "./CurrenciesActions";
 import TransactionsActions from "./TransactionActions";
 import UserActions from "./UserActions";
 import { resolveShellui } from "../shell/config";
-import { publishServerUrl } from "../shell/hostServer";
+import { hostServerUrl, publishServerUrl } from "../shell/hostServer";
+import { confirmServerLink, requestServerSwitch } from "../shell/serverSwitch";
 import { normalizeServerUrl } from "../utils/url";
 
 // Shared server process between init and connect.
@@ -50,6 +52,17 @@ const ServerActions = {
   connect: (url = API_DEFAULT_URL) => {
     return (dispatch, getState) => {
       url = normalizeServerUrl(url);
+
+      const hostUrl = hostServerUrl();
+      if (hostUrl && url !== hostUrl) {
+        return requestServerSwitch(url).catch((exception) => {
+          dispatch({
+            type: SNACKBAR,
+            snackbar: { message: exception.message },
+          });
+          throw exception;
+        });
+      }
 
       // Default default url in axios
       axios.defaults.baseURL = url;
@@ -83,6 +96,27 @@ const ServerActions = {
           });
           throw new Error(ex);
         });
+    };
+  },
+
+  /** The host page decides the server. Follow it before anything connects. */
+  followHost: () => {
+    return (dispatch, getState) => {
+      const url = hostServerUrl();
+      if (url && url !== normalizeServerUrl(getState().server.url)) {
+        dispatch({ type: SERVER_SELECT, url });
+      }
+    };
+  },
+
+  /** Connect to a server named in a link, once the user agrees. */
+  connectFromLink: (link) => {
+    return (dispatch, getState) => {
+      const url = normalizeServerUrl(link);
+      if (!confirmServerLink(url, getState().server.url)) {
+        return Promise.resolve();
+      }
+      return dispatch(ServerActions.connect(url)).catch(() => {});
     };
   },
 
@@ -209,7 +243,7 @@ const ServerActions = {
         type: SERVER_REMOVE,
         url,
       });
-      dispatch(ServerActions.connect(getState().server.url));
+      dispatch(ServerActions.connect(getState().server.url)).catch(() => {});
     };
   },
   error: (exception) => {

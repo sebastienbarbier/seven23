@@ -37,8 +37,20 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 - Security settings are now "Encryption and recovery", grouped by recovery, ways to unlock, and devices. After a reload, they ask to unlock the vault before a change
 - "Lock this device" restarts the app on the unlock screen
 
+### 🔒 Security
+
+- A link with `?server=` can no longer send the session token to that server. Nothing connects to another server until the user accepts it
+- Update build dependencies with known vulnerabilities
+
 ### 🐛 Bug Fixes
 
+- Converting data from Seven23 2.x is all or nothing. The new key and the converted data are saved together, so a failure, a closed tab, or an unreadable item can no longer lock data with a lost key. Needs the matching `seven23_server` version
+- The conversion includes Nomadlist profile data, and works for accounts without saved preferences
+- Browsers that still open Seven23 2.x from their cache move to the current version on the next visit
+- Seven23 opens offline again
+- Exporting an account and saving the recovery key as a file work again. The shell frame blocked downloads
+- The Submit button of the first name form works, and a failed save shows a message
+- The sign-in screen gives the real lifetime of the email link in the browser, 15 minutes
 - Hosted sign-in stays on the Seven23 screen. The shell copies the iframe hash onto the host path, and it already owns `/login`. The app route is `/sign-in`. Magic links and provider sign-in still finish on `/login/callback`
 - Signing in on a device that is already unlocked loads the data again. A magic link opens a new tab, and that tab stayed on the welcome screen. Reloading the app syncs again too, and a failed load shows a message with a retry
 - Vault screens no longer show black text on a black background

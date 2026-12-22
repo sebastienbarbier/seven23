@@ -163,7 +163,7 @@ export default function ShellSignIn({ stepUp, showLegal = true }) {
           <Typography variant="h6">Check your email</Typography>
           <Typography>
             If this server can reach {sentTo}, a sign-in link is on its way. It
-            expires in 30 minutes. Open it in this browser.
+            expires in 15 minutes. Open it in this browser.
           </Typography>
         </Stack>
         {formError && <Alert severity="error">{formError}</Alert>}
