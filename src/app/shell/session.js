@@ -70,6 +70,36 @@ export function loadSession() {
   });
 }
 
+/**
+ * Call `onToken` once, when the shell first sends a session token. The first
+ * settings message can arrive before the shell has restored its session.
+ */
+export function onFirstShellToken(onToken) {
+  let stops = [];
+  let stopped = false;
+  const stop = () => {
+    stopped = true;
+    stops.forEach((remove) => remove());
+    stops = [];
+  };
+  const onMessage = (data) => {
+    const settings = data && data.payload ? data.payload.settings : null;
+    if (!stopped && settings && settings.accessToken) {
+      stop();
+      onToken();
+    }
+  };
+  ensureShell().then((embedded) => {
+    if (embedded && !stopped) {
+      stops = [
+        shellui.addMessageListener("SHELLUI_SETTINGS", onMessage),
+        shellui.addMessageListener("SHELLUI_SETTINGS_UPDATED", onMessage),
+      ];
+    }
+  });
+  return stop;
+}
+
 export function getBearerToken(force = false) {
   return ensureShell().then((embedded) => {
     if (!embedded) {

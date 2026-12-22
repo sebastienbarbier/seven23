@@ -367,7 +367,7 @@ var AccountsActions = {
           type: ACCOUNTS_IMPORT,
           token: getState().user.token,
           url: getState().server.url,
-          cipher: getState().user.cipher,
+          cipher: getState().user.cipher || encryption.snapshot(),
           json,
           isLocal: importOnDevice,
         });

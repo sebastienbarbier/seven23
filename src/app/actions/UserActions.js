@@ -495,7 +495,7 @@ var UserActions = {
               .connectIndexedDB()
               .then(() => {
                 const user = getState().user;
-                if (user.token && user.cipher) {
+                if (user.token && (user.cipher || encryption.snapshot())) {
                   dispatch(UserActions.fetchProfile())
                     .then((profile) => {
                       if (profile) {

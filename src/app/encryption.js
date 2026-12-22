@@ -39,7 +39,12 @@ const instance = {
     instance._key = key || null;
   },
   key: (key) => {
-    /* key function take a key and generate crypto key stored in instance._key */
+    /* key function take a key and generate crypto key stored in instance._key.
+    A CryptoKey, like the one saved on an unlocked device, is used as is. */
+    if (key && typeof key === "object") {
+      instance._key = key;
+      return Promise.resolve();
+    }
     return new Promise((resolve, reject) => {
       crypto.subtle
         .digest({ name: "SHA-256" }, arrayFromString(key))

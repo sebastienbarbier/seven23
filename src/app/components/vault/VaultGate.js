@@ -14,6 +14,7 @@ import md5 from "blueimp-md5";
 import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 
+import AppActions from "../../actions/AppActions";
 import UserActions from "../../actions/UserActions";
 import VaultActions, { cipherUnlocksData } from "../../actions/VaultActions";
 import { QrScanner } from "./KeyTransfer";
@@ -650,9 +651,19 @@ export default function VaultGate() {
       return;
     }
     synced.current = true;
-    dispatch(UserActions.login()).catch((exception) => {
-      console.error(exception);
-    });
+    const load = () => {
+      dispatch(UserActions.login()).catch((exception) => {
+        console.error(exception);
+        dispatch(
+          AppActions.snackbar(
+            "You are signed in, but your data could not be loaded.",
+            "Try again",
+            load
+          )
+        );
+      });
+    };
+    load();
   }, [shellAuthenticated, phase]);
 
   const done = () => {};

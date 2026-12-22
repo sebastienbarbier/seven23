@@ -40,6 +40,7 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 ### 🐛 Bug Fixes
 
 - Hosted sign-in stays on the Seven23 screen. The shell copies the iframe hash onto the host path, and it already owns `/login`. The app route is `/sign-in`. Magic links and provider sign-in still finish on `/login/callback`
+- Signing in on a device that is already unlocked loads the data again. A magic link opens a new tab, and that tab stayed on the welcome screen. Reloading the app syncs again too, and a failed load shows a message with a retry
 - Vault screens no longer show black text on a black background
 - Text buttons and focused fields are readable in dark mode
 - "Check for update" in Dev tools checks the current service worker and shows the result
