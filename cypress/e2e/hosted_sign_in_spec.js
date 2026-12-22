@@ -68,6 +68,12 @@ function expectHostKeptTheApp() {
 
 describe("Hosted sign-in", () => {
   beforeEach(() => {
+    // Cypress controls the first page its proxy serves. A worker installed by
+    // the previous test answers for the host page, and Cypress then takes the
+    // app frame for the page under test.
+    ["/sw.js*", "/app/service-worker.js"].forEach((url) => {
+      cy.intercept("GET", url, { statusCode: 404, body: "" });
+    });
     cy.intercept("GET", "**/api/init*", {
       statusCode: 200,
       body: INIT_BODY,
