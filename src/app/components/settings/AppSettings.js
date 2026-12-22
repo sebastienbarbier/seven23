@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
+import ListItemButton from "@mui/material/ListItemButton";
 import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemSecondaryAction from "@mui/material/ListItemSecondaryAction";
 import ListItemText from "@mui/material/ListItemText";
@@ -37,7 +38,7 @@ export default function AppSettings() {
           <ListItemText primary="Version" secondary={package_json.version} />
         </ListItem>
         <Divider />
-        <ListItem button onClick={() => toggle_developer_mode()}>
+        <ListItemButton onClick={() => toggle_developer_mode()}>
           <ListItemIcon>
             <DeveloperModeIcon />
           </ListItemIcon>
@@ -53,9 +54,9 @@ export default function AppSettings() {
               checked={isDeveloper}
             />
           </ListItemSecondaryAction>
-        </ListItem>
+        </ListItemButton>
         <Divider />
-        <ListItem button onClick={() => AppActions.reload()}>
+        <ListItemButton onClick={() => AppActions.reload()}>
           <ListItemIcon>
             <RefreshIcon />
           </ListItemIcon>
@@ -63,8 +64,8 @@ export default function AppSettings() {
             primary="Force reload"
             secondary="Reload current page"
           />
-        </ListItem>
-        <ListItem button onClick={() => dispatch(UserActions.logout(true))}>
+        </ListItemButton>
+        <ListItemButton onClick={() => dispatch(UserActions.logout(true))}>
           <ListItemIcon>
             <ExitToApp />
           </ListItemIcon>
@@ -72,9 +73,8 @@ export default function AppSettings() {
             primary="Force logout"
             secondary="Will ignore sync status"
           />
-        </ListItem>
-        <ListItem
-          button
+        </ListItemButton>
+        <ListItemButton
           onClick={() =>
             dispatch(AppActions.reset()).then(() => {
               navigate("/");
@@ -88,7 +88,7 @@ export default function AppSettings() {
             primary="Reset the app"
             secondary="Full reset of the app on your device"
           />
-        </ListItem>
+        </ListItemButton>
       </List>
       <Box sx={{ px: 2, pb: 3 }}>
         <LegalNotices intro="Privacy and legal documents:" />

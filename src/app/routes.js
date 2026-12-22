@@ -334,7 +334,7 @@ const routes = [
           },
           {
             path: "server",
-            title: "Server",
+            title: "Server and sync",
             back: "/settings",
             element: (
               <GuardHasAccount>
@@ -344,7 +344,7 @@ const routes = [
           },
           {
             path: "security",
-            title: "Security",
+            title: "Encryption and recovery",
             back: "/settings",
             element: (
               <GuardHasAccount>

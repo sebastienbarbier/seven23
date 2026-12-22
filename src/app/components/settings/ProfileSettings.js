@@ -8,6 +8,7 @@ import AppActions from "../../actions/AppActions";
 
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
+import ListItemButton from "@mui/material/ListItemButton";
 import ListItemText from "@mui/material/ListItemText";
 
 import Divider from "@mui/material/Divider";
@@ -67,14 +68,14 @@ export default function ProfileSettings(props) {
     <>
       {profile && (
         <List className="wrapperMobile">
-          <ListItem button onClick={_editFirstName}>
+          <ListItemButton onClick={_editFirstName}>
             <ListItemText primary="First name" secondary={profile.first_name} />
             <KeyboardArrowRight />
-          </ListItem>
+          </ListItemButton>
           <ListItem>
             <ListItemText primary="Email" secondary={profile.email} />
           </ListItem>
-          <ListItem button onClick={_editAvatar}>
+          <ListItemButton onClick={_editAvatar}>
             <ListItemText
               primary="Avatar"
               secondary={
@@ -84,16 +85,16 @@ export default function ProfileSettings(props) {
               }
             />
             <KeyboardArrowRight />
-          </ListItem>
+          </ListItemButton>
           <Divider />
-          <ListItem button onClick={_deleteUser}>
+          <ListItemButton onClick={_deleteUser}>
             <ListItemText
               primary="Delete my user account"
               secondary="Permanently delete all data from this server"
               primaryTypographyProps={{ color: "error" }}
             />
             <DeleteForever color="error" />
-          </ListItem>
+          </ListItemButton>
         </List>
       )}
     </>

@@ -27,14 +27,23 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 
 - Sign-in stays inside Seven23. Email magic links and the OAuth providers enabled for the Shellui company (GitHub, Apple, Microsoft, Google, and any other provider Identity returns) use the app's Material UI, including light and dark mode. The fullscreen host still sends the magic link, stores the PKCE verifier, and finishes `/login/callback`
 - Privacy Policy, Terms, and the legal notice are available before sign-in, on the welcome screen, and in Settings. Server terms stay sanitized. The Seven23 website documents stay linked
+- Shellui admin opens inside Seven23 at `/admin`, in a frame managed by the shell
+- Dev tools can open the Shellui settings
 
 ### 🚨 Changed
 
 - Sign in again, for account deletion or a vault change, opens the Seven23 sign-in screen. It no longer opens the Shellui `/login` page
+- Vault backup, passphrase, and unlock screens use the same side panel as sign-in, with a logout action
+- Security settings are now "Encryption and recovery", grouped by recovery, ways to unlock, and devices. After a reload, they ask to unlock the vault before a change
+- "Lock this device" restarts the app on the unlock screen
 
 ### 🐛 Bug Fixes
 
 - Hosted sign-in stays on the Seven23 screen. The shell copies the iframe hash onto the host path, and it already owns `/login`. The app route is `/sign-in`. Magic links and provider sign-in still finish on `/login/callback`
+- Vault screens no longer show black text on a black background
+- Text buttons and focused fields are readable in dark mode
+- "Check for update" in Dev tools checks the current service worker and shows the result
+- Settings rows respond to hover, keyboard focus, selection, and disabled state again
 
 ## [3.0.0] - 2026-12-18
 

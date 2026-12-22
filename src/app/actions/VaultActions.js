@@ -162,12 +162,25 @@ const VaultActions = {
     };
   },
 
+  /**
+   * After a reload only the non-extractable device key is left. It reads and
+   * writes data, but it cannot be wrapped again. Ask for an unlock method to
+   * get the vault key back in memory, and let the user step out of it.
+   */
+  requestUnlock: () => {
+    return { type: VAULT_STATE, patch: { phase: "unlock", resumable: true } };
+  },
+
+  cancelUnlock: () => {
+    return { type: VAULT_STATE, patch: { phase: "ready", resumable: false } };
+  },
+
   cacheCipher: (cipher) => {
     return (dispatch, getState) => {
       return remember(getState, cipher).then(() => {
         dispatch({
           type: VAULT_STATE,
-          patch: { phase: "ready" },
+          patch: { phase: "ready", resumable: false },
         });
         return cipher;
       });

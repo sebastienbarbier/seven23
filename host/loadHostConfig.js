@@ -25,6 +25,8 @@ export async function loadHostConfig() {
   const backend = {
     type: "shellui",
     url: resolved.identity_url,
+    // Shown by the shell at /admin.
+    adminUrl: resolved.admin_url,
     login: {
       methods: ["magic_link", "oauth"],
       oauthProviders: ["github", "apple", "microsoft", "google"],

@@ -152,6 +152,28 @@ export function publishColorScheme(colorScheme) {
   });
 }
 
+/** Shell route that shows the Shellui admin app in a frame the shell manages. */
+export const SHELL_ADMIN_PATH = "/admin";
+export const SHELL_SETTINGS_PATH = "/__settings";
+
+export function openShellAdmin() {
+  return ensureShell().then((embedded) => {
+    if (embedded) {
+      shellui.navigate(SHELL_ADMIN_PATH);
+    }
+    return embedded;
+  });
+}
+
+export function openShellSettings() {
+  return ensureShell().then((embedded) => {
+    if (embedded) {
+      shellui.openModal(SHELL_SETTINGS_PATH);
+    }
+    return embedded;
+  });
+}
+
 export function requestShellLogin() {
   if (typeof window === "undefined") {
     return false;
