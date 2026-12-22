@@ -13,12 +13,16 @@ import { useEffect, useRef, useState } from "react";
 import jsQR from "jsqr";
 
 import {
+  isTransferExpired,
   openKeyTransfer,
   readKeyTransfer,
   sealKeyTransfer,
+  TRANSFER_LIFETIME_MS,
 } from "../../vault/keyPayload";
 
-const QR_VISIBLE_SECONDS = 60;
+function formatSeconds(seconds) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
 
 function cameraErrorMessage(error) {
   const name = error && error.name;
@@ -32,7 +36,7 @@ function cameraErrorMessage(error) {
 }
 
 export function KeyQrCode({ cipher, onClose }) {
-  const [seconds, setSeconds] = useState(QR_VISIBLE_SECONDS);
+  const [seconds, setSeconds] = useState(TRANSFER_LIFETIME_MS / 1000);
   const [image, setImage] = useState("");
   const [pairing, setPairing] = useState("");
   const onCloseRef = useRef(onClose);
@@ -40,10 +44,12 @@ export function KeyQrCode({ cipher, onClose }) {
 
   useEffect(() => {
     let alive = true;
+    let expires = Date.now() + TRANSFER_LIFETIME_MS;
     sealKeyTransfer(cipher).then((sealed) => {
       if (!alive || !sealed) {
         return;
       }
+      expires = sealed.expires;
       setPairing(sealed.code);
       QRCode.toDataURL(sealed.payload, { margin: 1, width: 240 }).then(
         (url) => {
@@ -54,16 +60,13 @@ export function KeyQrCode({ cipher, onClose }) {
       );
     });
     const timer = setInterval(() => {
-      setSeconds((current) => {
-        if (current <= 1) {
-          clearInterval(timer);
-          setImage("");
-          setPairing("");
-          onCloseRef.current();
-          return 0;
-        }
-        return current - 1;
-      });
+      // Read the clock: browsers slow timers down in background tabs.
+      const left = Math.max(0, Math.ceil((expires - Date.now()) / 1000));
+      setSeconds(left);
+      if (!left) {
+        clearInterval(timer);
+        onCloseRef.current();
+      }
     }, 1000);
     return () => {
       alive = false;
@@ -73,24 +76,45 @@ export function KeyQrCode({ cipher, onClose }) {
   }, [cipher]);
 
   return (
-    <Stack spacing={1} sx={{ alignItems: "center", py: 1 }} id="cy_key_qr">
-      <Alert severity="warning">
-        Do not share this screen or take a screenshot. The code hides in{" "}
-        {seconds}s. The pairing code is not inside the QR image.
-      </Alert>
-      {pairing && (
-        <Typography sx={{ fontFamily: "monospace", fontSize: "1.2rem" }}>
-          Pairing code: {pairing}
-        </Typography>
-      )}
+    <Stack spacing={2} sx={{ py: 1, maxWidth: 480 }} id="cy_key_qr">
+      <Box component="ol" sx={{ m: 0, pl: 3 }}>
+        <li>
+          On the other device, open Seven23 and sign in with the same account.
+        </li>
+        <li>
+          On its unlock screen, choose Scan QR code. The camera app of a phone
+          cannot read this code.
+        </li>
+        <li>Scan the code below, then type the pairing code.</li>
+      </Box>
       {image && (
         <img
           src={image}
           alt="QR code that links another device"
           width={240}
           height={240}
+          style={{ alignSelf: "center" }}
         />
       )}
+      {pairing && (
+        <Typography align="center">
+          Pairing code
+          <Box
+            component="span"
+            sx={{
+              display: "block",
+              fontFamily: "monospace",
+              fontSize: "1.4rem",
+            }}
+          >
+            {pairing}
+          </Box>
+        </Typography>
+      )}
+      <Alert severity="warning">
+        Do not share this screen or take a screenshot. The code expires in{" "}
+        {formatSeconds(seconds)}.
+      </Alert>
       <Button onClick={onClose}>Hide code</Button>
     </Stack>
   );
@@ -104,6 +128,7 @@ export function QrScanner({ onResult, onCancel }) {
   const [hint, setHint] = useState("");
   const [pending, setPending] = useState("");
   const [pairing, setPairing] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -148,6 +173,7 @@ export function QrScanner({ onResult, onCancel }) {
             if (transfer) {
               context.clearRect(0, 0, width, height);
               stop();
+              setHint("");
               setPending(code.data);
               return;
             }
@@ -188,13 +214,32 @@ export function QrScanner({ onResult, onCancel }) {
     }
 
     return stop;
-  }, []);
+  }, [attempt]);
+
+  const unlock = (event) => {
+    event.preventDefault();
+    openKeyTransfer(pending, pairing).then((cipher) => {
+      if (cipher) {
+        onResultRef.current(cipher);
+        return;
+      }
+      if (isTransferExpired(pending)) {
+        setPending("");
+        setPairing("");
+        setHint("That code expired. Show a new one, then scan it.");
+        setAttempt((current) => current + 1);
+        return;
+      }
+      setHint("That pairing code does not match. Check it and try again.");
+    });
+  };
 
   return (
     <Stack spacing={1} id="cy_qr_scanner">
       <Typography>
-        Point the camera at the code on your other device. The key stays in this
-        browser.
+        {pending
+          ? "Code scanned. Type the pairing code shown next to it on your other device."
+          : "On a device that is already unlocked, open Settings, then Encryption and recovery, then Link another device. Point the camera at the code it shows."}
       </Typography>
       {error ? (
         <Alert severity="error">{error}</Alert>
@@ -204,35 +249,34 @@ export function QrScanner({ onResult, onCancel }) {
           playsInline
           muted
           autoPlay
-          style={{ width: "100%", borderRadius: 8, background: "#000" }}
+          style={{
+            display: pending ? "none" : "block",
+            width: "100%",
+            borderRadius: 8,
+            background: "#000",
+          }}
         />
       )}
       {hint && <Alert severity="info">{hint}</Alert>}
       {pending && (
-        <TextField
-          label="Pairing code"
-          value={pairing}
-          onChange={(event) => setPairing(event.target.value)}
-          fullWidth
-        />
-      )}
-      {pending && (
-        <Button
-          variant="contained"
-          onClick={() => {
-            openKeyTransfer(pending, pairing).then((cipher) => {
-              if (!cipher) {
-                setHint(
-                  "That pairing code does not open this QR, or it expired."
-                );
-                return;
-              }
-              onResultRef.current(cipher);
-            });
-          }}
-        >
-          Unlock with this code
-        </Button>
+        <form onSubmit={unlock}>
+          <Stack spacing={1}>
+            <TextField
+              label="Pairing code"
+              value={pairing}
+              onChange={(event) => setPairing(event.target.value)}
+              autoComplete="off"
+              autoFocus
+              fullWidth
+              slotProps={{
+                htmlInput: { autoCapitalize: "characters", spellCheck: false },
+              }}
+            />
+            <Button type="submit" variant="contained" disabled={!pairing}>
+              Unlock with this code
+            </Button>
+          </Stack>
+        </form>
       )}
       <Button
         onClick={() => {
@@ -260,7 +304,11 @@ export function LinkDevice({ cipher }) {
         </ListItemIcon>
         <ListItemText
           primary="Link another device"
-          secondary="Show a QR code to unlock this vault on a signed-in phone. Nothing is uploaded."
+          secondary={
+            cipher
+              ? "Show a QR code that unlocks your vault on a phone or computer signed in to the same account."
+              : "Unlock your vault first, then show a QR code for your other device."
+          }
         />
       </ListItemButton>
       {open && cipher && (

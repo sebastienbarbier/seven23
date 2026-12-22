@@ -5,6 +5,9 @@ const textDecoder = new TextDecoder();
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const PAIRING_ITERATIONS = 100000;
 
+/** How long a QR code can be used. */
+export const TRANSFER_LIFETIME_MS = 3 * 60 * 1000;
+
 function pairingCode() {
   let raw = "";
   while (raw.length < 12) {
@@ -17,7 +20,7 @@ function pairingCode() {
 }
 
 /**
- * Encrypt the master key for a one-minute QR handoff.
+ * Encrypt the master key for a short QR handoff.
  * The QR holds ciphertext only. The pairing code stays beside the image.
  */
 export async function sealKeyTransfer(cipher, now = Date.now()) {
@@ -28,7 +31,7 @@ export async function sealKeyTransfer(cipher, now = Date.now()) {
   const code = pairingCode();
   const salt = randomBytes(16);
   const iv = randomBytes(12);
-  const expires = now + 60000;
+  const expires = now + TRANSFER_LIFETIME_MS;
   const key = await deriveAesKey(
     code.replace(/-/g, ""),
     salt,
@@ -63,11 +66,21 @@ export function readKeyTransfer(payload) {
   return { expires, salt: parts[3], iv: parts[4], wrapped: parts[5] };
 }
 
+/** The code as shown, whatever case, spaces, or dashes it was typed with. */
+function normalizePairingCode(code) {
+  return String(code || "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
+}
+
+export function isTransferExpired(payload, now = Date.now()) {
+  const parsed = readKeyTransfer(payload);
+  return !parsed || now > parsed.expires;
+}
+
 export async function openKeyTransfer(payload, code, now = Date.now()) {
   const parsed = readKeyTransfer(payload);
-  const secret = String(code || "")
-    .replace(/-/g, "")
-    .trim();
+  const secret = normalizePairingCode(code);
   if (!parsed || !secret || now > parsed.expires) {
     return null;
   }
