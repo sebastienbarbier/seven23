@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { escapeHtml } from "../../utils/escapeHtml";
+import "./Amount.scss";
 
 function Amount(props) {
   const {

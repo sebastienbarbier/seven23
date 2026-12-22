@@ -45,6 +45,7 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 
 ### 🐛 Bug Fixes
 
+- Amounts have their colors back in trends, transactions and balances, and no longer wrap between the sign, the value and the currency
 - Converting data from Seven23 2.x is all or nothing. The new key and the converted data are saved together, so a failure, a closed tab, or an unreadable item can no longer lock data with a lost key. Needs the matching `seven23_server` version
 - The conversion includes Nomadlist profile data, and works for accounts without saved preferences
 - Browsers that still open Seven23 2.x from their cache move to the current version on the next visit
