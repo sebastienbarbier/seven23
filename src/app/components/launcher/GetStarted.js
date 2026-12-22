@@ -10,6 +10,7 @@ import Container from "@mui/material/Container";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
+import { SIGN_IN_PATH } from "../../shell/signInRoute";
 import { isStandAlone } from "../../utils/isStandAlone";
 import InstallApp from "../alerts/InstallApp";
 import LegalNotices from "../login/LegalNotices";
@@ -50,7 +51,7 @@ export default function GetStarted(props) {
                   Get started
                 </Button>
               </Link>
-              <Link tabIndex={-1} to="/login">
+              <Link tabIndex={-1} to={SIGN_IN_PATH}>
                 <Button fullWidth variant="text">
                   I have an account
                 </Button>

@@ -43,6 +43,7 @@ import GuardHasAccount from "./components/guards/GuardHasAccount";
 import GuardHasNoAccount from "./components/guards/GuardHasNoAccount";
 import GuardHasNomadList from "./components/guards/GuardHasNomadList";
 import GuardIsDeveloper from "./components/guards/GuardIsDeveloper";
+import { SIGN_IN_PATH, SIGN_IN_ROUTE } from "./shell/signInRoute";
 
 function RedirectNomadlistToNomads() {
   const location = useLocation();
@@ -103,7 +104,7 @@ const routes = [
       {
         path: "import-account",
         title: "Import a .json file",
-        back: "/login",
+        back: SIGN_IN_PATH,
         element: (
           <GuardHasNoAccount>
             <ImportAccount />
@@ -111,7 +112,8 @@ const routes = [
         ),
       },
       {
-        path: "login",
+        // Not `login`: that hash is copied onto the host and opens the shell page.
+        path: SIGN_IN_ROUTE,
         title: "Welcome back",
         back: "/",
         element: (
@@ -123,7 +125,7 @@ const routes = [
       {
         path: "server",
         title: "Change server",
-        back: "/login",
+        back: SIGN_IN_PATH,
         element: (
           <GuardHasNoAccount>
             <ServerForm />

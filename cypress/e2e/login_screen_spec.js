@@ -27,7 +27,7 @@ describe("Sign in screen", () => {
   });
 
   it("shows email sign-in, provider buttons, and legal documents", () => {
-    cy.visit("/app/index.html#/login");
+    cy.visit("/app/index.html#/sign-in");
     cy.contains("Email me a sign-in link").should("be.visible");
     cy.get("#cy_login_email").should("be.visible");
     cy.get("[data-cy=cy_login_submit]").should("be.disabled");
@@ -50,7 +50,7 @@ describe("Sign in screen", () => {
   });
 
   it("asks for a valid email before sending a link", () => {
-    cy.visit("/app/index.html#/login");
+    cy.visit("/app/index.html#/sign-in");
     cy.get("#cy_login_email").type("not-an-email");
     cy.get("[data-cy=cy_login_submit]").should("be.disabled");
     cy.get("form").submit();
