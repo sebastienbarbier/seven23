@@ -8,7 +8,7 @@ The project uses the recommended [`panva/jose`](https://github.com/panva/jose) l
 
 ## Secret Key
 
-The master key is a random 256-bit value generated in the browser. Legacy data is re-encrypted under a new random key after the old password proves it can decrypt an existing blob. Until that re-encryption finishes, the old ciphertext remains under the previous key.
+The master key is a random 256-bit value generated in the browser. Legacy data is re-encrypted under a new random key after the old password proves it can decrypt an existing blob. The browser converts everything in memory, then sends the wrapped new key and all converted values in one request (`POST /api/v1/vault/migrate/`). The server saves all of it or nothing, and refuses when the data changed meanwhile, so an interrupted conversion leaves the data under the previous key.
 
 The key is imported as a non-extractable AES-KW key and stored in IndexedDB for this device. It is not written to localStorage. Sign-out deletes that device key. The recovery key is shown once and is not stored on the device.
 

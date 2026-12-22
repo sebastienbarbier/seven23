@@ -274,7 +274,7 @@ var UserActions = {
           })
           .catch((exception) => {
             console.error(exception);
-            reject(exception.response.data);
+            reject(exception.response ? exception.response.data : exception);
           });
       });
     };

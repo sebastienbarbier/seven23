@@ -10,6 +10,7 @@ import { AdapterMoment } from "@mui/x-date-pickers/AdapterMoment";
 
 import axios from "axios";
 
+import ServerActions from "./actions/ServerActions";
 import { Main } from "./main";
 import { installMainAuth } from "./shell/session";
 import { persistor, store } from "./store";
@@ -102,7 +103,11 @@ window.onerror = function (err) {
 root.render(
   <React.StrictMode>
     <Provider store={store}>
-      <PersistGate loading={null} persistor={persistor}>
+      <PersistGate
+        loading={null}
+        persistor={persistor}
+        onBeforeLift={() => store.dispatch(ServerActions.followHost())}
+      >
         <StyledEngineProvider injectFirst>
           <LocalizationProvider dateAdapter={AdapterMoment}>
             <Main />

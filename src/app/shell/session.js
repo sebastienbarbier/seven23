@@ -245,7 +245,7 @@ export function installMainAuth(axios) {
     const url = config.url || "";
     const base = axios.defaults.baseURL || "";
     const remote = /^https?:\/\//.test(url);
-    const sameServer = !remote || (base && url.startsWith(base));
+    const sameServer = !remote || (base && url.startsWith(base + "/"));
     if (!sameServer) {
       return config;
     }

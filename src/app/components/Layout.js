@@ -120,7 +120,7 @@ export default function Layout(props) {
 
     if (queryParameters.get("server")) {
       if (!isLogged) {
-        dispatch(ServerActions.connect(queryParameters.get("server")));
+        dispatch(ServerActions.connectFromLink(queryParameters.get("server")));
       }
     }
     return () => {

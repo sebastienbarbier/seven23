@@ -27,6 +27,7 @@ import CloudUpload from "@mui/icons-material/CloudUpload";
 
 import AccountsActions from "../../actions/AccountsActions";
 import AppActions from "../../actions/AppActions";
+import { saveTextFile } from "../../utils/saveFile";
 import ImportAccount from "./accounts/ImportAccount";
 
 const styles = {
@@ -54,14 +55,12 @@ export default function ImportExportSettings(props) {
 
     dispatch(AccountsActions.export(id))
       .then((json) => {
-        const dataStr =
-          "data:text/json;charset=utf-8," +
-          encodeURIComponent(JSON.stringify(json));
-        const dlElement = document.getElementById("downloadAnchorElem");
         const date = moment().format("YYYY-MM-DD HH_mm_ss");
-        dlElement.setAttribute("href", dataStr);
-        dlElement.setAttribute("download", `${account.name} ${date}.json`);
-        dlElement.click();
+        saveTextFile(
+          `${account.name} ${date}.json`,
+          JSON.stringify(json),
+          "application/json"
+        );
 
         setIsExporting(false);
       })
@@ -185,7 +184,6 @@ export default function ImportExportSettings(props) {
               )}
               Export
             </Button>
-            <a id="downloadAnchorElem"></a>
           </form>
         )}
       </div>

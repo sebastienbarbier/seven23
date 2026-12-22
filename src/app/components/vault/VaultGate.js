@@ -16,13 +16,18 @@ import { useDispatch, useSelector } from "react-redux";
 
 import AppActions from "../../actions/AppActions";
 import UserActions from "../../actions/UserActions";
-import VaultActions, { cipherUnlocksData } from "../../actions/VaultActions";
+import VaultActions from "../../actions/VaultActions";
 import { QrScanner } from "./KeyTransfer";
 import RecoveryKeyText from "./RecoveryKeyText";
 import VaultPanel from "./VaultPanel";
 import { UPDATE_ENCRYPTION } from "../../constants";
 import { generateMasterCipher, generateRecoveryKey } from "../../vault/crypto";
-import { rekeyRemoteData } from "../../vault/rekey";
+import {
+  cipherUnlocksData,
+  convertRemoteData,
+  readRemoteData,
+  UnreadableDataError,
+} from "../../vault/migration";
 import { passkeyPrfAvailable } from "../../vault/passkey";
 
 function LogoutButton({ disabled }) {
@@ -59,7 +64,7 @@ function PanelContent({ children }) {
   );
 }
 
-function RecoveryPanel({ recoveryKey, error, busy, canLogout, onConfirm }) {
+function RecoveryPanel({ recoveryKey, error, busy, onConfirm }) {
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -101,7 +106,7 @@ function RecoveryPanel({ recoveryKey, error, busy, canLogout, onConfirm }) {
       }
       footer={
         <PanelFooter>
-          {canLogout ? <LogoutButton disabled={busy} /> : <span />}
+          <LogoutButton disabled={busy} />
           <Button
             variant="contained"
             disableElevation
@@ -264,7 +269,6 @@ function SetupScreen({ onDone }) {
         recoveryKey={recoveryKey}
         error={error}
         busy={busy}
-        canLogout
         onConfirm={saveRecovery}
       />
     );
@@ -275,105 +279,73 @@ function SetupScreen({ onDone }) {
   );
 }
 
-function MigrateScreen({ knownCipher, onDone }) {
+function migrationMessage(error) {
+  if (error instanceof UnreadableDataError) {
+    return error.wrongKey
+      ? "That key does not open your existing data."
+      : `This key does not open ${error.unreadable} of your ${error.total} saved items. Nothing was changed. Contact support before you continue.`;
+  }
+  const status = error && error.response ? error.response.status : 0;
+  if (status === 404) {
+    return "This server has to be updated before it can convert your data. Nothing was changed.";
+  }
+  return "Your data could not be converted. Nothing was changed. Try again.";
+}
+
+function MigrateScreen({ onDone }) {
   const dispatch = useDispatch();
   const [password, setPassword] = useState("");
   const [pasted, setPasted] = useState("");
-  const [cipher, setCipher] = useState(knownCipher || "");
-  const [recoveryKey, setRecoveryKey] = useState("");
-  const [stage, setStage] = useState(knownCipher ? "checking" : "ask");
+  const [oldCipher, setOldCipher] = useState("");
+  const [cipher] = useState(() => generateMasterCipher());
+  const [recoveryKey] = useState(() => generateRecoveryKey());
+  const [stage, setStage] = useState("ask");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const adopt = (candidate) => {
-    const next = generateMasterCipher();
-    setError("");
-    setStage("rekey");
-    rekeyRemoteData(candidate, next)
-      .then(() => {
-        setCipher(next);
-        setRecoveryKey(generateRecoveryKey());
-        setStage("show");
-      })
-      .catch(() => {
-        setStage("ask");
-        setError(
-          "The old key was checked, but the data could not be re-encrypted yet."
-        );
-      });
-  };
-
-  useEffect(() => {
-    if (!knownCipher) {
-      return;
-    }
-    cipherUnlocksData(knownCipher).then((result) => {
-      if (result.ok && result.checked) {
-        adopt(knownCipher);
-      } else if (!result.checked) {
-        setStage("ask");
-        setError(
-          "No encrypted data was found to check. Create a new vault instead."
-        );
-      } else {
-        setStage("ask");
-        setError("The key stored on this device does not open your data.");
-      }
-    });
-  }, [knownCipher]);
-
   const check = (event) => {
-    if (event) {
-      event.preventDefault();
-    }
-    const candidate = pasted.trim() || md5(password);
+    event.preventDefault();
+    const candidate = pasted.trim() || (password && md5(password));
     if (!candidate) {
       setError("Enter your old password or paste your saved encryption key.");
       return;
     }
     setError("");
-    cipherUnlocksData(candidate).then((result) => {
-      if (!result.checked) {
-        setError(
-          "No encrypted data was found. Create a new vault instead of reusing an unchecked key."
-        );
-        return;
-      }
-      if (!result.ok) {
-        setError("That key does not decrypt your existing data.");
-        return;
-      }
-      adopt(candidate);
-    });
+    setBusy(true);
+    // A full conversion in memory proves that every item can be read.
+    readRemoteData()
+      .then((data) => convertRemoteData(data, candidate, cipher))
+      .then(() => {
+        setOldCipher(candidate);
+        setStage("show");
+      })
+      .catch((exception) => setError(migrationMessage(exception)))
+      .finally(() => setBusy(false));
   };
 
-  const saveRecovery = () => {
+  const convert = () => {
     setError("");
     setBusy(true);
-    dispatch(
-      VaultActions.enrollSecretSlot(
-        cipher,
-        recoveryKey,
-        "recovery_key",
-        "Recovery key"
-      )
-    )
+    dispatch(VaultActions.migrate(oldCipher, cipher, recoveryKey))
       .then(() => setStage("protect"))
-      .catch(() =>
-        setError("The recovery key could not be saved on the server.")
-      )
+      .catch((exception) => {
+        if (exception?.response?.data?.code === "vault_exists") {
+          // Another device converted the data. Unlock with its key.
+          dispatch(VaultActions.inspect());
+          return;
+        }
+        setError(migrationMessage(exception));
+      })
       .finally(() => setBusy(false));
   };
 
   if (stage === "show") {
-    // The data already uses the new key, and nothing has stored it yet.
-    // Leaving now would lose it, so this step has no logout.
     return (
       <RecoveryPanel
         recoveryKey={recoveryKey}
         error={error}
         busy={busy}
-        onConfirm={saveRecovery}
+        onConfirm={convert}
       />
     );
   }
@@ -384,11 +356,10 @@ function MigrateScreen({ knownCipher, onDone }) {
     );
   }
 
-  const working = stage !== "ask";
   return (
     <VaultPanel
       title="Unlock your data"
-      isLoading={working}
+      isLoading={busy}
       content={
         <PanelContent>
           <Typography>
@@ -396,15 +367,8 @@ function MigrateScreen({ knownCipher, onDone }) {
             with a new random key. The old password stays on this device.
           </Typography>
           {error && <Alert severity="error">{error}</Alert>}
-          {stage === "checking" && (
-            <Typography>Checking this device...</Typography>
-          )}
-          {stage === "rekey" && (
-            <Typography>
-              Re-encrypting your data. Keep this page open.
-            </Typography>
-          )}
-          {stage === "ask" && (
+          {busy && <Typography>Checking your data...</Typography>}
+          {!busy && (
             <form onSubmit={check} id="vault-migrate-form">
               <Stack spacing={2}>
                 <TextField
@@ -428,13 +392,13 @@ function MigrateScreen({ knownCipher, onDone }) {
       }
       footer={
         <PanelFooter>
-          <LogoutButton disabled={working} />
+          <LogoutButton disabled={busy} />
           <Button
             type="submit"
             form="vault-migrate-form"
             variant="contained"
             disableElevation
-            disabled={working}
+            disabled={busy}
           >
             Continue
           </Button>
@@ -634,7 +598,6 @@ export default function VaultGate() {
   const phase = useSelector((state) => state.vault.phase);
   const slots = useSelector((state) => state.vault.slots);
   const error = useSelector((state) => state.vault.error);
-  const knownCipher = useSelector((state) => state.vault.knownCipher);
   const shellAuthenticated = useSelector(
     (state) => state.user.shellAuthenticated
   );
@@ -676,7 +639,7 @@ export default function VaultGate() {
     return <SetupScreen onDone={done} />;
   }
   if (phase === "migrate") {
-    return <MigrateScreen knownCipher={knownCipher} onDone={done} />;
+    return <MigrateScreen onDone={done} />;
   }
   if (phase === "unlock") {
     return <UnlockScreen slots={slots} onDone={done} />;

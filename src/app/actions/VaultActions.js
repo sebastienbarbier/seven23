@@ -16,6 +16,11 @@ import {
   wrapWithPrf,
   wrapWithSecret,
 } from "../vault/crypto";
+import {
+  hasEncryptedData,
+  migrateToVault,
+  readRemoteData,
+} from "../vault/migration";
 import { enrollPasskey, unlockPasskey } from "../vault/passkey";
 
 function authHeaders(getState) {
@@ -60,29 +65,6 @@ export function deleteSlot(id) {
       headers: authHeaders(getState),
     });
   };
-}
-
-async function sampleAccounts() {
-  const response = await axios({ url: "/api/v1/accounts", method: "GET" });
-  return Array.isArray(response.data) ? response.data : [];
-}
-
-export async function cipherUnlocksData(cipher) {
-  const previous = encryption.snapshot();
-  try {
-    await encryption.key(cipher);
-    const accounts = await sampleAccounts();
-    const sample = accounts.find((account) => account && account.preferences);
-    if (!sample) {
-      encryption.restore(previous);
-      return { ok: false, hasAccounts: accounts.length > 0, checked: false };
-    }
-    await encryption.decrypt(sample.preferences);
-    return { ok: true, hasAccounts: true, checked: true };
-  } catch {
-    encryption.restore(previous);
-    return { ok: false, hasAccounts: true, checked: true };
-  }
 }
 
 async function remember(getState, cipher) {
@@ -135,14 +117,13 @@ const VaultActions = {
                 });
                 return null;
               }
-              return sampleAccounts().then((accounts) => {
+              return readRemoteData().then((data) => {
                 dispatch({
                   type: VAULT_STATE,
                   patch: {
-                    phase: accounts.length ? "migrate" : "setup",
+                    phase: hasEncryptedData(data) ? "migrate" : "setup",
                     hasVault: false,
                     slots,
-                    knownCipher: cipher,
                     error: "",
                   },
                 });
@@ -254,6 +235,17 @@ const VaultActions = {
             );
           }
         );
+      });
+    };
+  },
+
+  migrate: (oldCipher, newCipher, recoveryKey) => {
+    return (dispatch, getState) => {
+      return migrateToVault({
+        oldCipher,
+        newCipher,
+        recoveryKey,
+        userId: deviceVaultId(getState().user.shellUser),
       });
     };
   },
