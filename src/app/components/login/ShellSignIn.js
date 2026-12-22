@@ -11,7 +11,11 @@ import { useDispatch, useSelector } from "react-redux";
 
 import ServerActions from "../../actions/ServerActions";
 import { resolveShellui } from "../../shell/config";
-import { isValidEmail, loginErrorMessage } from "../../shell/identityAuth";
+import {
+  isValidEmail,
+  loginErrorMessage,
+  signInIntro,
+} from "../../shell/identityAuth";
 import {
   isEmbeddedFrame,
   requestAuthSettings,
@@ -152,6 +156,12 @@ export default function ShellSignIn({ stepUp, showLegal = true }) {
   const noMethods =
     phase === "ready" && !settings.magicLink && providers.length === 0;
 
+  let intro = phase === "ready" ? signInIntro(settings) : "";
+  if (stepUp) {
+    intro =
+      "Sign in again to confirm it is you. Seven23 only allows this action for a few minutes after sign-in. Then repeat the action.";
+  }
+
   if (sentTo) {
     return (
       <Stack spacing={2} sx={{ mt: 1 }}>
@@ -193,11 +203,7 @@ export default function ShellSignIn({ stepUp, showLegal = true }) {
 
   return (
     <Stack spacing={2} sx={{ mt: 1 }}>
-      <Typography>
-        {stepUp
-          ? "Sign in again to confirm it is you. Seven23 only allows this action for a few minutes after sign-in. Then repeat the action."
-          : "Sign in with your email. Shellui sends a magic link. GitHub, Apple, Microsoft, and Google appear when this server has them turned on."}
-      </Typography>
+      {intro && <Typography>{intro}</Typography>}
       {!embedded && (
         <Alert severity="info">
           Open Seven23 from the app host to sign in. A local account still works
