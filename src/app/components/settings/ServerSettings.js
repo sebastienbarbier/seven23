@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
+import ListItemButton from "@mui/material/ListItemButton";
 import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemSecondaryAction from "@mui/material/ListItemSecondaryAction";
 import ListItemText from "@mui/material/ListItemText";
@@ -91,7 +92,7 @@ export default function ServerSettings() {
             secondary={moment(last_edited).fromNow()}
           />
         </ListItem>
-        <ListItem button onClick={_toggleAutoSync} disabled={isLoading}>
+        <ListItemButton onClick={_toggleAutoSync} disabled={isLoading}>
           <ListItemIcon>
             <LoopIcon />
           </ListItemIcon>
@@ -110,8 +111,8 @@ export default function ServerSettings() {
               inputProps={{ "aria-label": "primary checkbox" }}
             />
           </ListItemSecondaryAction>
-        </ListItem>
-        <ListItem button onClick={() => setLegalKind("privacy")}>
+        </ListItemButton>
+        <ListItemButton onClick={() => setLegalKind("privacy")}>
           <ListItemIcon>
             <PolicyIcon />
           </ListItemIcon>
@@ -120,8 +121,8 @@ export default function ServerSettings() {
             secondary="How Seven23 and this server handle data"
           />
           <KeyboardArrowRight />
-        </ListItem>
-        <ListItem button onClick={() => setLegalKind("terms")}>
+        </ListItemButton>
+        <ListItemButton onClick={() => setLegalKind("terms")}>
           <ListItemIcon>
             <ArticleIcon />
           </ListItemIcon>
@@ -134,8 +135,8 @@ export default function ServerSettings() {
             }
           />
           <KeyboardArrowRight />
-        </ListItem>
-        <ListItem button onClick={() => setLegalKind("legal")}>
+        </ListItemButton>
+        <ListItemButton onClick={() => setLegalKind("legal")}>
           <ListItemIcon>
             <GavelIcon />
           </ListItemIcon>
@@ -144,7 +145,7 @@ export default function ServerSettings() {
             secondary="Author, host, and licence"
           />
           <KeyboardArrowRight />
-        </ListItem>
+        </ListItemButton>
       </List>
       <Divider />
       <List
@@ -180,7 +181,7 @@ export default function ServerSettings() {
             </ListItem>
           </>
         )}
-        <ListItem button onClick={_revokePassword}>
+        <ListItemButton onClick={_revokePassword}>
           <ListItemIcon>
             <DeleteForeverIcon />
           </ListItemIcon>
@@ -188,7 +189,7 @@ export default function ServerSettings() {
             primary="Revoke Token"
             secondary="Delete the token and logout"
           />
-        </ListItem>
+        </ListItemButton>
       </List>
       <LegalDocumentDialog
         kind={legalKind}

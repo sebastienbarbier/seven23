@@ -1,6 +1,10 @@
 import QrCode2Icon from "@mui/icons-material/QrCode2";
 import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import ListItemButton from "@mui/material/ListItemButton";
+import ListItemIcon from "@mui/material/ListItemIcon";
+import ListItemText from "@mui/material/ListItemText";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
@@ -241,32 +245,29 @@ export function QrScanner({ onResult, onCancel }) {
   );
 }
 
-export function LinkDeviceButton({ cipher }) {
+export function LinkDevice({ cipher }) {
   const [open, setOpen] = useState(false);
 
-  if (!cipher) {
-    return null;
-  }
-
   return (
-    <Stack spacing={1} sx={{ pt: 2 }}>
-      <Typography variant="h6">Link another device</Typography>
-      <Typography sx={{ opacity: 0.8 }}>
-        Show a QR code so a phone that is already signed in can unlock this same
-        vault. Nothing is uploaded.
-      </Typography>
-      {open ? (
-        <KeyQrCode cipher={cipher} onClose={() => setOpen(false)} />
-      ) : (
-        <Button
-          variant="outlined"
-          startIcon={<QrCode2Icon />}
-          onClick={() => setOpen(true)}
-          id="cy_show_key_qr"
-        >
-          Link another device (QR code)
-        </Button>
+    <>
+      <ListItemButton
+        disabled={!cipher}
+        onClick={() => setOpen(!open)}
+        id="cy_show_key_qr"
+      >
+        <ListItemIcon>
+          <QrCode2Icon />
+        </ListItemIcon>
+        <ListItemText
+          primary="Link another device"
+          secondary="Show a QR code to unlock this vault on a signed-in phone. Nothing is uploaded."
+        />
+      </ListItemButton>
+      {open && cipher && (
+        <Box sx={{ px: 2 }}>
+          <KeyQrCode cipher={cipher} onClose={() => setOpen(false)} />
+        </Box>
       )}
-    </Stack>
+    </>
   );
 }

@@ -1,8 +1,11 @@
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import FingerprintIcon from "@mui/icons-material/Fingerprint";
+import QrCodeScannerIcon from "@mui/icons-material/QrCodeScanner";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
 import Container from "@mui/material/Container";
+import Divider from "@mui/material/Divider";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
@@ -14,12 +17,48 @@ import { useDispatch, useSelector } from "react-redux";
 import UserActions from "../../actions/UserActions";
 import VaultActions, { cipherUnlocksData } from "../../actions/VaultActions";
 import { QrScanner } from "./KeyTransfer";
+import RecoveryKeyText from "./RecoveryKeyText";
+import VaultPanel from "./VaultPanel";
 import { UPDATE_ENCRYPTION } from "../../constants";
 import { generateMasterCipher, generateRecoveryKey } from "../../vault/crypto";
 import { rekeyRemoteData } from "../../vault/rekey";
 import { passkeyPrfAvailable } from "../../vault/passkey";
 
-function RecoveryPanel({ recoveryKey, onConfirm }) {
+function LogoutButton({ disabled }) {
+  const dispatch = useDispatch();
+  return (
+    <Button
+      color="inherit"
+      disabled={disabled}
+      onClick={() => dispatch(UserActions.logout())}
+      id="cy_vault_logout"
+    >
+      Logout
+    </Button>
+  );
+}
+
+function PanelFooter({ children }) {
+  return (
+    <Stack
+      direction="row"
+      spacing={2}
+      sx={{ width: "100%", justifyContent: "space-between" }}
+    >
+      {children}
+    </Stack>
+  );
+}
+
+function PanelContent({ children }) {
+  return (
+    <Container sx={{ pt: 2, pb: 3 }}>
+      <Stack spacing={2}>{children}</Stack>
+    </Container>
+  );
+}
+
+function RecoveryPanel({ recoveryKey, error, busy, canLogout, onConfirm }) {
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -32,38 +71,47 @@ function RecoveryPanel({ recoveryKey, onConfirm }) {
   };
 
   return (
-    <Stack spacing={2}>
-      <Typography>
-        Save this recovery key somewhere safe. It is the backup for your
-        encryption key. Seven23 cannot show it again, and the server never sees
-        it.
-      </Typography>
-      <Typography
-        sx={{
-          fontFamily: "monospace",
-          fontSize: "1.2rem",
-          letterSpacing: "0.04em",
-          wordBreak: "break-all",
-        }}
-      >
-        {recoveryKey}
-      </Typography>
-      <Button startIcon={<ContentCopyIcon />} onClick={copy}>
-        {copied ? "Copied" : "Copy recovery key"}
-      </Button>
-      <FormControlLabel
-        control={<Checkbox checked={saved} onChange={() => setSaved(!saved)} />}
-        label="I have saved this recovery key"
-      />
-      <Button
-        variant="contained"
-        disableElevation
-        disabled={!saved}
-        onClick={onConfirm}
-      >
-        Continue
-      </Button>
-    </Stack>
+    <VaultPanel
+      title="Back up your vault"
+      isLoading={busy}
+      content={
+        <PanelContent>
+          {error && <Alert severity="error">{error}</Alert>}
+          <Typography>
+            Save this recovery key somewhere safe. It is the backup for your
+            encryption key. Seven23 cannot show it again, and the server never
+            sees it.
+          </Typography>
+          <RecoveryKeyText value={recoveryKey} />
+          <Button
+            variant="outlined"
+            startIcon={<ContentCopyIcon />}
+            onClick={copy}
+          >
+            {copied ? "Copied" : "Copy recovery key"}
+          </Button>
+          <FormControlLabel
+            control={
+              <Checkbox checked={saved} onChange={() => setSaved(!saved)} />
+            }
+            label="I have saved this recovery key"
+          />
+        </PanelContent>
+      }
+      footer={
+        <PanelFooter>
+          {canLogout ? <LogoutButton disabled={busy} /> : <span />}
+          <Button
+            variant="contained"
+            disableElevation
+            disabled={!saved || busy}
+            onClick={onConfirm}
+          >
+            Continue
+          </Button>
+        </PanelFooter>
+      }
+    />
   );
 }
 
@@ -102,7 +150,10 @@ function ProtectPanel({ cipher, recoveryKey, onDone }) {
       });
   };
 
-  const addPassphrase = () => {
+  const addPassphrase = (event) => {
+    if (event) {
+      event.preventDefault();
+    }
     if (passphrase.length < 12) {
       setError("Use at least 12 characters.");
       return;
@@ -125,38 +176,58 @@ function ProtectPanel({ cipher, recoveryKey, onDone }) {
   };
 
   return (
-    <Stack spacing={2}>
-      <Typography>
-        Add a way to unlock this device later. A passkey uses Touch ID, Face ID,
-        or Windows Hello when the browser supports it. A vault passphrase works
-        everywhere, including Firefox.
-      </Typography>
-      {error && <Alert severity="warning">{error}</Alert>}
-      {prf && (
-        <Button
-          variant="contained"
-          disableElevation
-          disabled={busy}
-          onClick={addPasskey}
-        >
-          Add a passkey
-        </Button>
-      )}
-      <TextField
-        type="password"
-        label="Vault passphrase"
-        value={passphrase}
-        onChange={(event) => setPassphrase(event.target.value)}
-        fullWidth
-      />
-      <Button
-        variant={prf ? "text" : "contained"}
-        disabled={busy}
-        onClick={addPassphrase}
-      >
-        Save passphrase
-      </Button>
-    </Stack>
+    <VaultPanel
+      title="Protect your vault"
+      isLoading={busy}
+      content={
+        <PanelContent>
+          <Typography>
+            Add a way to unlock your vault on another device. A passkey uses
+            Touch ID, Face ID, or Windows Hello when the browser supports it. A
+            vault passphrase works everywhere, including Firefox.
+          </Typography>
+          {error && <Alert severity="warning">{error}</Alert>}
+          {prf && (
+            <>
+              <Button
+                variant="outlined"
+                startIcon={<FingerprintIcon />}
+                disabled={busy}
+                onClick={addPasskey}
+              >
+                Add a passkey
+              </Button>
+              <Divider>or</Divider>
+            </>
+          )}
+          <form onSubmit={addPassphrase}>
+            <TextField
+              type="password"
+              label="Vault passphrase"
+              autoComplete="new-password"
+              value={passphrase}
+              disabled={busy}
+              onChange={(event) => setPassphrase(event.target.value)}
+              helperText="At least 12 characters."
+              fullWidth
+            />
+          </form>
+        </PanelContent>
+      }
+      footer={
+        <PanelFooter>
+          <LogoutButton disabled={busy} />
+          <Button
+            variant="contained"
+            disableElevation
+            disabled={busy || !passphrase}
+            onClick={addPassphrase}
+          >
+            Save passphrase
+          </Button>
+        </PanelFooter>
+      }
+    />
   );
 }
 
@@ -165,10 +236,12 @@ function SetupScreen({ onDone }) {
   const [cipher] = useState(() => generateMasterCipher());
   const [recoveryKey] = useState(() => generateRecoveryKey());
   const [stage, setStage] = useState("show");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const saveRecovery = () => {
     setError("");
+    setBusy(true);
     dispatch(
       VaultActions.enrollSecretSlot(
         cipher,
@@ -180,23 +253,24 @@ function SetupScreen({ onDone }) {
       .then(() => setStage("protect"))
       .catch(() =>
         setError("The recovery key could not be saved on the server.")
-      );
+      )
+      .finally(() => setBusy(false));
   };
 
+  if (stage === "show") {
+    return (
+      <RecoveryPanel
+        recoveryKey={recoveryKey}
+        error={error}
+        busy={busy}
+        canLogout
+        onConfirm={saveRecovery}
+      />
+    );
+  }
+
   return (
-    <Stack spacing={2}>
-      <Typography variant="h5">Create your vault</Typography>
-      {error && <Alert severity="error">{error}</Alert>}
-      {stage === "show" ? (
-        <RecoveryPanel recoveryKey={recoveryKey} onConfirm={saveRecovery} />
-      ) : (
-        <ProtectPanel
-          cipher={cipher}
-          recoveryKey={recoveryKey}
-          onDone={onDone}
-        />
-      )}
-    </Stack>
+    <ProtectPanel cipher={cipher} recoveryKey={recoveryKey} onDone={onDone} />
   );
 }
 
@@ -207,11 +281,13 @@ function MigrateScreen({ knownCipher, onDone }) {
   const [cipher, setCipher] = useState(knownCipher || "");
   const [recoveryKey, setRecoveryKey] = useState("");
   const [stage, setStage] = useState(knownCipher ? "checking" : "ask");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const adopt = (candidate) => {
     const next = generateMasterCipher();
     setError("");
+    setStage("rekey");
     rekeyRemoteData(candidate, next)
       .then(() => {
         setCipher(next);
@@ -245,7 +321,10 @@ function MigrateScreen({ knownCipher, onDone }) {
     });
   }, [knownCipher]);
 
-  const check = () => {
+  const check = (event) => {
+    if (event) {
+      event.preventDefault();
+    }
     const candidate = pasted.trim() || md5(password);
     if (!candidate) {
       setError("Enter your old password or paste your saved encryption key.");
@@ -268,6 +347,8 @@ function MigrateScreen({ knownCipher, onDone }) {
   };
 
   const saveRecovery = () => {
+    setError("");
+    setBusy(true);
     dispatch(
       VaultActions.enrollSecretSlot(
         cipher,
@@ -279,49 +360,86 @@ function MigrateScreen({ knownCipher, onDone }) {
       .then(() => setStage("protect"))
       .catch(() =>
         setError("The recovery key could not be saved on the server.")
-      );
+      )
+      .finally(() => setBusy(false));
   };
 
+  if (stage === "show") {
+    // The data already uses the new key, and nothing has stored it yet.
+    // Leaving now would lose it, so this step has no logout.
+    return (
+      <RecoveryPanel
+        recoveryKey={recoveryKey}
+        error={error}
+        busy={busy}
+        onConfirm={saveRecovery}
+      />
+    );
+  }
+
+  if (stage === "protect") {
+    return (
+      <ProtectPanel cipher={cipher} recoveryKey={recoveryKey} onDone={onDone} />
+    );
+  }
+
+  const working = stage !== "ask";
   return (
-    <Stack spacing={2}>
-      <Typography variant="h5">Unlock your existing data</Typography>
-      <Typography>
-        Seven23 checks that this key opens your data, then re-encrypts it with a
-        new random key. The old password stays on this device.
-      </Typography>
-      {error && <Alert severity="error">{error}</Alert>}
-      {stage === "checking" && <Typography>Checking this device...</Typography>}
-      {stage === "ask" && (
-        <>
-          <TextField
-            type="password"
-            label="Old Seven23 password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            fullWidth
-          />
-          <TextField
-            label="Or paste your saved encryption key"
-            value={pasted}
-            onChange={(event) => setPasted(event.target.value)}
-            fullWidth
-          />
-          <Button variant="contained" disableElevation onClick={check}>
+    <VaultPanel
+      title="Unlock your data"
+      isLoading={working}
+      content={
+        <PanelContent>
+          <Typography>
+            Seven23 checks that this key opens your data, then re-encrypts it
+            with a new random key. The old password stays on this device.
+          </Typography>
+          {error && <Alert severity="error">{error}</Alert>}
+          {stage === "checking" && (
+            <Typography>Checking this device...</Typography>
+          )}
+          {stage === "rekey" && (
+            <Typography>
+              Re-encrypting your data. Keep this page open.
+            </Typography>
+          )}
+          {stage === "ask" && (
+            <form onSubmit={check} id="vault-migrate-form">
+              <Stack spacing={2}>
+                <TextField
+                  type="password"
+                  label="Old Seven23 password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  fullWidth
+                />
+                <TextField
+                  label="Or paste your saved encryption key"
+                  value={pasted}
+                  onChange={(event) => setPasted(event.target.value)}
+                  fullWidth
+                />
+              </Stack>
+            </form>
+          )}
+        </PanelContent>
+      }
+      footer={
+        <PanelFooter>
+          <LogoutButton disabled={working} />
+          <Button
+            type="submit"
+            form="vault-migrate-form"
+            variant="contained"
+            disableElevation
+            disabled={working}
+          >
             Continue
           </Button>
-        </>
-      )}
-      {stage === "show" && (
-        <RecoveryPanel recoveryKey={recoveryKey} onConfirm={saveRecovery} />
-      )}
-      {stage === "protect" && (
-        <ProtectPanel
-          cipher={cipher}
-          recoveryKey={recoveryKey}
-          onDone={onDone}
-        />
-      )}
-    </Stack>
+        </PanelFooter>
+      }
+    />
   );
 }
 
@@ -332,6 +450,7 @@ function UnlockScreen({ slots, onDone }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const resumable = useSelector((state) => state.vault.resumable);
   const passkeys = slots.filter((slot) => slot.kind === "passkey_prf");
   const passphrases = slots.filter((slot) => slot.kind === "passphrase");
   const recoveries = slots.filter((slot) => slot.kind === "recovery_key");
@@ -396,74 +515,116 @@ function UnlockScreen({ slots, onDone }) {
   };
 
   return (
-    <Stack spacing={2}>
-      <Typography variant="h5">Unlock this device</Typography>
-      <Typography>
-        Your encryption key is not on this device yet. Unlock it once. It then
-        stays on the device, including across token refreshes.
-      </Typography>
-      {error && <Alert severity="error">{error}</Alert>}
-      {scanning ? (
-        <QrScanner onResult={acceptQr} onCancel={() => setScanning(false)} />
-      ) : (
-        <Button
-          variant="outlined"
-          disabled={busy}
-          onClick={() => {
-            setError("");
-            setScanning(true);
-          }}
-          id="cy_scan_key_qr"
-        >
-          Scan QR code
-        </Button>
-      )}
-      {passkeys.map((slot) => (
-        <Button
-          key={slot.id}
-          variant="contained"
-          disableElevation
-          disabled={busy}
-          onClick={() => tryPasskey(slot)}
-        >
-          Unlock with {slot.label || "passkey"}
-        </Button>
-      ))}
-      {passphrases.length > 0 && (
-        <>
-          <TextField
-            type="password"
-            label="Vault passphrase"
-            value={passphrase}
-            onChange={(event) => setPassphrase(event.target.value)}
-            fullWidth
-          />
-          <Button
-            disabled={busy}
-            onClick={() => trySecret(passphrases, passphrase, false)}
-          >
-            Unlock with passphrase
-          </Button>
-        </>
-      )}
-      {recoveries.length > 0 && (
-        <>
-          <TextField
-            label="Recovery key"
-            value={recovery}
-            onChange={(event) => setRecovery(event.target.value)}
-            fullWidth
-            helperText="Use this if you do not have the passphrase or passkey."
-          />
-          <Button
-            disabled={busy}
-            onClick={() => trySecret(recoveries, recovery, true)}
-          >
-            Unlock with recovery key
-          </Button>
-        </>
-      )}
-    </Stack>
+    <VaultPanel
+      title={resumable ? "Unlock your vault" : "Unlock this device"}
+      isLoading={busy}
+      content={
+        <PanelContent>
+          <Typography>
+            {resumable
+              ? "Changing recovery or unlock methods needs your vault key. Unlock the vault once more to continue."
+              : "Your encryption key is not on this device yet. Unlock it once. It then stays on the device, including across token refreshes."}
+          </Typography>
+          {error && <Alert severity="error">{error}</Alert>}
+          {passkeys.map((slot) => (
+            <Button
+              key={slot.id}
+              variant="contained"
+              disableElevation
+              startIcon={<FingerprintIcon />}
+              disabled={busy}
+              onClick={() => tryPasskey(slot)}
+            >
+              Unlock with {slot.label || "passkey"}
+            </Button>
+          ))}
+          {passphrases.length > 0 && (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                trySecret(passphrases, passphrase, false);
+              }}
+            >
+              <Stack spacing={1}>
+                <TextField
+                  type="password"
+                  label="Vault passphrase"
+                  autoComplete="current-password"
+                  value={passphrase}
+                  onChange={(event) => setPassphrase(event.target.value)}
+                  fullWidth
+                />
+                <Button
+                  type="submit"
+                  variant={passkeys.length ? "outlined" : "contained"}
+                  disableElevation
+                  disabled={busy}
+                >
+                  Unlock with passphrase
+                </Button>
+              </Stack>
+            </form>
+          )}
+          {recoveries.length > 0 && (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                trySecret(recoveries, recovery, true);
+              }}
+            >
+              <Stack spacing={1}>
+                <TextField
+                  label="Recovery key"
+                  autoComplete="off"
+                  value={recovery}
+                  onChange={(event) => setRecovery(event.target.value)}
+                  fullWidth
+                  helperText="Use this if you do not have the passphrase or passkey."
+                />
+                <Button type="submit" variant="outlined" disabled={busy}>
+                  Unlock with recovery key
+                </Button>
+              </Stack>
+            </form>
+          )}
+          <Divider>or</Divider>
+          {scanning ? (
+            <QrScanner
+              onResult={acceptQr}
+              onCancel={() => setScanning(false)}
+            />
+          ) : (
+            <Button
+              variant="outlined"
+              startIcon={<QrCodeScannerIcon />}
+              disabled={busy}
+              onClick={() => {
+                setError("");
+                setScanning(true);
+              }}
+              id="cy_scan_key_qr"
+            >
+              Scan QR code
+            </Button>
+          )}
+        </PanelContent>
+      }
+      footer={
+        <PanelFooter>
+          {resumable ? (
+            <Button
+              color="inherit"
+              disabled={busy}
+              onClick={() => dispatch(VaultActions.cancelUnlock())}
+            >
+              Cancel
+            </Button>
+          ) : (
+            <LogoutButton disabled={busy} />
+          )}
+        </PanelFooter>
+      }
+    />
   );
 }
 
@@ -500,37 +661,49 @@ export default function VaultGate() {
     return null;
   }
 
-  let body = null;
-  if (phase === "loading" || phase === "checking") {
-    body = <Typography>Preparing your vault...</Typography>;
-  } else if (phase === "setup") {
-    body = <SetupScreen onDone={done} />;
-  } else if (phase === "migrate") {
-    body = <MigrateScreen knownCipher={knownCipher} onDone={done} />;
-  } else if (phase === "unlock") {
-    body = <UnlockScreen slots={slots} onDone={done} />;
-  } else if (phase === "error") {
-    body = (
-      <Stack spacing={2}>
-        <Alert severity="error">{error}</Alert>
-        <Button onClick={() => dispatch(VaultActions.inspect())}>
-          Try again
-        </Button>
-      </Stack>
+  if (phase === "setup") {
+    return <SetupScreen onDone={done} />;
+  }
+  if (phase === "migrate") {
+    return <MigrateScreen knownCipher={knownCipher} onDone={done} />;
+  }
+  if (phase === "unlock") {
+    return <UnlockScreen slots={slots} onDone={done} />;
+  }
+  if (phase === "error") {
+    return (
+      <VaultPanel
+        title="Your vault"
+        content={
+          <PanelContent>
+            <Alert severity="error">{error}</Alert>
+          </PanelContent>
+        }
+        footer={
+          <PanelFooter>
+            <LogoutButton />
+            <Button
+              variant="contained"
+              disableElevation
+              onClick={() => dispatch(VaultActions.inspect())}
+            >
+              Try again
+            </Button>
+          </PanelFooter>
+        }
+      />
     );
   }
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 2000,
-        background: "var(--html-background-color, #fff)",
-        overflow: "auto",
-      }}
-    >
-      <Container sx={{ py: 4, maxWidth: 560 }}>{body}</Container>
-    </div>
+    <VaultPanel
+      title="Your vault"
+      isLoading
+      content={
+        <PanelContent>
+          <Typography>Preparing your vault...</Typography>
+        </PanelContent>
+      }
+    />
   );
 }

@@ -1,8 +1,8 @@
 import { useDispatch, useSelector } from "react-redux";
 
 import List from "@mui/material/List";
-import ListItem from "@mui/material/ListItem";
 import ListItemSecondaryAction from "@mui/material/ListItemSecondaryAction";
+import ListItemButton from "@mui/material/ListItemButton";
 import ListItemText from "@mui/material/ListItemText";
 import ListSubheader from "@mui/material/ListSubheader";
 import Switch from "@mui/material/Switch";
@@ -27,7 +27,7 @@ export default function ThemeSettings() {
     <div className="layout_content wrapperMobile">
       <List className="wrapperMobile">
         <ListSubheader disableSticky={true}>Theme</ListSubheader>
-        <ListItem button onClick={() => _switchTheme()}>
+        <ListItemButton onClick={() => _switchTheme()}>
           <ListItemText primary="Dark mode" />
           <ListItemSecondaryAction>
             <Switch
@@ -37,9 +37,9 @@ export default function ThemeSettings() {
               checked={theme === "dark"}
             />
           </ListItemSecondaryAction>
-        </ListItem>
+        </ListItemButton>
         <ListSubheader disableSticky={true}>Confidentiality</ListSubheader>
-        <ListItem button onClick={() => _switchVisibility()}>
+        <ListItemButton onClick={() => _switchVisibility()}>
           <ListItemText
             primary="Hide amounts"
             secondary="Blur numbers to show the app without informations"
@@ -52,7 +52,7 @@ export default function ThemeSettings() {
               checked={isConfidential}
             />
           </ListItemSecondaryAction>
-        </ListItem>
+        </ListItemButton>
       </List>
     </div>
   );

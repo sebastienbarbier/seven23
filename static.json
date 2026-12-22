@@ -10,8 +10,8 @@
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "no-referrer",
       "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
-      "X-Frame-Options": "DENY",
-      "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; frame-src 'self'"
+      "X-Frame-Options": "SAMEORIGIN",
+      "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self' data:; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; frame-src 'self' https: http://localhost:* http://127.0.0.1:*"
     },
     "/app/**": {
       "X-Frame-Options": "SAMEORIGIN",

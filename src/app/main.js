@@ -14,6 +14,7 @@ import { useTheme } from "./theme";
 
 import AppActions from "./actions/AppActions";
 import ShellThemeSync from "./shell/ShellThemeSync";
+import { SERVICE_WORKER_URL } from "./utils/checkForUpdate";
 
 // register Swiper custom elements. should be done only once
 // and it registers Swiper custom elements globally.
@@ -41,7 +42,7 @@ export const Main = () => {
   useEffect(() => {
     // Connect with workbox to display snackbar when update is available.
     if (process.env.NODE_ENV != "development" && "serviceWorker" in navigator) {
-      const workbox = new Workbox("/app/service-worker.js");
+      const workbox = new Workbox(SERVICE_WORKER_URL);
 
       workbox.addEventListener("installed", (event) => {
         // isUpdate means a new SW has been created from a newest version
