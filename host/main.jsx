@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import "./fullscreen-safe.css";
 import { loadHostConfig } from "./loadHostConfig.js";
 import { installLoginBridge } from "./loginBridge.js";
 import { classifyAuthReturn } from "../src/app/shell/authReturn.js";
