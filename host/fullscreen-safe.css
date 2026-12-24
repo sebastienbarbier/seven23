@@ -1,0 +1,10 @@
+/*
+  Seven23 paints notch and home-indicator insets inside the app iframe.
+  Disable Shellui's extra fullscreen padding so those insets are not applied twice.
+*/
+.shellui-fullscreen-safe {
+  padding-top: 0 !important;
+  padding-right: 0 !important;
+  padding-bottom: 0 !important;
+  padding-left: 0 !important;
+}

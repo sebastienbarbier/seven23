@@ -39,6 +39,20 @@
         overflow: hidden;
         background-color: var(--background, #ffffff);
       }
+      /*
+        Seven23 already clears the notch and home indicator inside the app
+        iframe (header margin, tab bar padding, scroll offset). Shellui's
+        fullscreen layout also pads the iframe with .shellui-fullscreen-safe
+        (safe-area plus 12px on top). On iPhone that stacked two gaps: a
+        host band around the iframe and the app's own insets. Keep the iframe
+        edge to edge and let the app paint its chrome.
+      */
+      .shellui-fullscreen-safe {
+        padding-top: 0 !important;
+        padding-right: 0 !important;
+        padding-bottom: 0 !important;
+        padding-left: 0 !important;
+      }
     </style>
   </head>
   <body>

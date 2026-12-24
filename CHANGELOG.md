@@ -45,6 +45,7 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 
 ### 🐛 Bug Fixes
 
+- On iPhone the Dashboard no longer sits below a second empty band at the top and bottom. The Shellui host was padding the iframe for the notch and home indicator, and Seven23 already does that inside the app
 - Amounts have their colors back in trends, transactions and balances, and no longer wrap between the sign, the value and the currency
 - Converting data from Seven23 2.x is all or nothing. The new key and the converted data are saved together, so a failure, a closed tab, or an unreadable item can no longer lock data with a lost key. Needs the matching `seven23_server` version
 - The conversion includes Nomadlist profile data, and works for accounts without saved preferences
