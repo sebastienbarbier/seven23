@@ -21,6 +21,7 @@ import {
   migrateToVault,
   readRemoteData,
 } from "../vault/migration";
+import { forgetLegacyKey, forgetLegacyKeyOf } from "../vault/legacyKey";
 import { enrollPasskey, unlockPasskey } from "../vault/passkey";
 
 function authHeaders(getState) {
@@ -99,6 +100,10 @@ const VaultActions = {
             .then((vault) => {
               const hasVault = Boolean(vault && vault.has_vault);
               const slots = (vault && vault.key_slots) || [];
+              if (hasVault) {
+                const { shellUser } = getState().user;
+                forgetLegacyKeyOf(localStorage, shellUser && shellUser.email);
+              }
               if (hasVault && (cipher || deviceKey)) {
                 const ready = cipher
                   ? encryption.key(cipher)
@@ -246,7 +251,7 @@ const VaultActions = {
         newCipher,
         recoveryKey,
         userId: deviceVaultId(getState().user.shellUser),
-      });
+      }).then(() => forgetLegacyKey(localStorage));
     };
   },
 

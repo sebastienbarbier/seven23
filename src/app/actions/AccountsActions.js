@@ -388,12 +388,14 @@ var AccountsActions = {
           .then(() => {
             dispatch({
               type: SERVER_SYNCED,
+              isLocal: true,
             });
             resolve();
           })
           .catch(() => {
             dispatch({
               type: SERVER_SYNCED,
+              isLocal: true,
             });
             reject();
           });

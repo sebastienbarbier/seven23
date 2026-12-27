@@ -232,6 +232,10 @@ function sync(state = initialState, action) {
       return res;
     }
     case SERVER_SYNCED:
+      // Nothing was sent: the data was only read again from this device.
+      if (action.isLocal) {
+        return state;
+      }
       return {
         counter: 0,
         transactions: {
