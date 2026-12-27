@@ -1,4 +1,7 @@
-import { resolveShellui, readStoredServerUrl } from "../src/app/shell/config.js";
+import {
+  resolveShellui,
+  readStoredServerUrl,
+} from "../src/app/shell/config.js";
 import { joinServerUrl } from "../src/app/utils/url.js";
 
 function appUrl() {
@@ -6,6 +9,32 @@ function appUrl() {
     return "http://localhost:3000/#/";
   }
   return `${window.location.origin}/app/index.html#/`;
+}
+
+const SHELLUI_KEY = "seven23.host.shellui";
+
+/**
+ * Sign-in settings of the last visit. Without them, opening the app offline
+ * would point a self-hosted setup to the default identity server.
+ */
+function readLastShellui(serverUrl) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SHELLUI_KEY));
+    return saved && saved.server === serverUrl ? saved.shellui : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveShellui(serverUrl, shellui) {
+  try {
+    localStorage.setItem(
+      SHELLUI_KEY,
+      JSON.stringify({ server: serverUrl, shellui })
+    );
+  } catch {
+    // Only needed offline.
+  }
 }
 
 export async function loadHostConfig() {
@@ -16,9 +45,12 @@ export async function loadHostConfig() {
     if (response.ok) {
       const body = await response.json();
       shellui = body && body.shellui ? body.shellui : null;
+      saveShellui(serverUrl, shellui);
+    } else {
+      shellui = readLastShellui(serverUrl);
     }
-  } catch (exception) {
-    shellui = null;
+  } catch {
+    shellui = readLastShellui(serverUrl);
   }
 
   const resolved = resolveShellui(shellui);
@@ -32,7 +64,11 @@ export async function loadHostConfig() {
       oauthProviders: ["github", "apple", "microsoft", "google"],
     },
   };
-  if (resolved.company_id !== null && resolved.company_id !== undefined && resolved.company_id !== "") {
+  if (
+    resolved.company_id !== null &&
+    resolved.company_id !== undefined &&
+    resolved.company_id !== ""
+  ) {
     backend.companyId = resolved.company_id;
   }
 

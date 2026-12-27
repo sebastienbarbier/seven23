@@ -7,12 +7,15 @@ import {
   // Update UI during login status
   UPDATE_ENCRYPTION,
   USER_FETCH_PROFILE,
+  SHELL_OTHER_USER,
   SHELL_SESSION,
+  SHELL_SESSION_ENDED,
   USER_FETCH_TOKEN,
   USER_LOGOUT,
   USER_UPDATE_NETWORK,
   USER_UPDATE_REQUEST,
 } from "../constants";
+import { deviceVaultId } from "../vault/device";
 
 const initialState = {
   token: null,
@@ -24,6 +27,10 @@ const initialState = {
   shellUser: null,
   isStaff: false,
   isCompanyOwner: false,
+  // Who the synced accounts on this device belong to. Kept after a session ends.
+  owner: null,
+  signedOut: false,
+  otherUser: null,
 };
 
 function user(state = initialState, action) {
@@ -36,6 +43,7 @@ function user(state = initialState, action) {
           shellUser: null,
           isStaff: false,
           isCompanyOwner: false,
+          otherUser: null,
         });
       }
       return Object.assign({}, state, {
@@ -45,6 +53,28 @@ function user(state = initialState, action) {
         isStaff: Boolean(action.isStaff),
         isCompanyOwner: Boolean(action.isCompanyOwner),
         cipher: action.cipher || state.cipher,
+        owner: deviceVaultId(action.shellUser) || state.owner || null,
+        signedOut: false,
+        otherUser: null,
+      });
+    case SHELL_SESSION_ENDED:
+      return Object.assign({}, state, {
+        token: null,
+        shellAuthenticated: false,
+        shellUser: null,
+        isStaff: false,
+        isCompanyOwner: false,
+        signedOut: true,
+        otherUser: null,
+      });
+    case SHELL_OTHER_USER:
+      return Object.assign({}, state, {
+        token: null,
+        shellAuthenticated: false,
+        shellUser: null,
+        isStaff: false,
+        isCompanyOwner: false,
+        otherUser: action.email || true,
       });
     case USER_FETCH_TOKEN:
       return Object.assign({}, state, {

@@ -11,7 +11,7 @@ import {
   useSearchParams,
 } from "react-router-dom";
 
-import { SERVER_LOAD, SERVER_LOADED } from "../constants";
+import { SERVER_LOAD, SERVER_LOADED, SHELL_SESSION_ENDED } from "../constants";
 
 import axios from "axios";
 import moment from "moment";
@@ -24,8 +24,10 @@ import AppActions from "../actions/AppActions";
 import ServerActions from "../actions/ServerActions";
 import UserActions from "../actions/UserActions";
 import SignInDialog from "./login/SignInDialog";
+import SignedOutScreen from "./login/SignedOutScreen";
 import { adoptLoginNotice } from "../shell/loginBridge";
 import { onFirstShellToken } from "../shell/session";
+import { needsSignIn, onSessionEnd } from "../shell/signedOut";
 import { SIGN_IN_PATH } from "../shell/signInRoute";
 import TransactionActions from "../actions/TransactionActions";
 import useRouteTitle from "../hooks/useRouteTitle";
@@ -60,9 +62,23 @@ export default function Layout(props) {
   // hasAccount is used to define some basic behaviour if user need to create an account
   // Current selected account to show/hide some elements if account.isLocal
   const account = useSelector((state) => state.account);
+  const mustSignIn = useSelector(needsSignIn);
   const hasAccount = useSelector(
-    (state) => state.accounts.remote.length + state.accounts.local.length >= 1
+    (state) =>
+      state.accounts.remote.length + state.accounts.local.length >= 1 &&
+      !needsSignIn(state)
   );
+
+  useEffect(() => {
+    return onSessionEnd(() => dispatch({ type: SHELL_SESSION_ENDED }));
+  }, []);
+
+  // An open form would stay over the sign-in screen.
+  useEffect(() => {
+    if (mustSignIn) {
+      dispatch(AppActions.closeModal());
+    }
+  }, [mustSignIn]);
 
   //
   // Update Redux URL to adjust history and category color
@@ -105,6 +121,10 @@ export default function Layout(props) {
     let ignoreNotice = false;
     adoptLoginNotice().then((notice) => {
       if (ignoreNotice || !notice) {
+        return;
+      }
+      if (mustSignIn) {
+        // The sign-in screen is already there and shows the notice.
         return;
       }
       if (nbAccount >= 1) {
@@ -292,11 +312,11 @@ export default function Layout(props) {
           : ""
       }
     >
-      <VaultGate />
+      {!mustSignIn && <VaultGate />}
       <div id="safeAreaInsetTop"></div>
 
       <div id="container_header" className="showMobile">
-        <MobileTopBar />
+        {!mustSignIn && <MobileTopBar />}
       </div>
 
       <div id="container">
@@ -332,7 +352,7 @@ export default function Layout(props) {
 
         <Box id="content">
           <main style={{ position: "relative", flexGrow: 1 }}>
-            <Outlet />
+            {mustSignIn ? <SignedOutScreen /> : <Outlet />}
             <SnackbarsManager />
           </main>
         </Box>

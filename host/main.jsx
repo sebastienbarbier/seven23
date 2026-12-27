@@ -5,9 +5,13 @@ import { installLoginBridge } from "./loginBridge.js";
 import { classifyAuthReturn } from "../src/app/shell/authReturn.js";
 import { HOST_BOOTED_KEY, HOST_SERVER_KEY } from "../src/app/shell/config.js";
 import { writeLoginNotice } from "../src/app/shell/loginNotice.js";
-import { isAllowedServerUrl, isSameOriginMessage } from "../src/app/shell/urlPolicy.js";
+import {
+  isAllowedServerUrl,
+  isSameOriginMessage,
+} from "../src/app/shell/urlPolicy.js";
 import { downloadText } from "../src/app/utils/saveFile.js";
 import { enableOfflineHost } from "./offline.js";
+import { installSessionKeeper } from "./session.js";
 
 window.addEventListener("message", (event) => {
   if (!isSameOriginMessage(event)) {
@@ -33,7 +37,9 @@ window.addEventListener("message", (event) => {
     return;
   }
   const accepted = window.confirm(
-    "Switch Seven23 to " + url + "? Only accept a server you trust. You will sign in to that server, and it will receive your data."
+    "Switch Seven23 to " +
+      url +
+      "? Only accept a server you trust. You will sign in to that server, and it will receive your data."
   );
   if (!accepted) {
     event.source.postMessage(
@@ -52,6 +58,7 @@ async function boot() {
   window.__SEVEN23_SHELLUI_CONFIG__ = shell;
   sessionStorage.setItem(HOST_BOOTED_KEY, serverUrl);
   installLoginBridge();
+  await installSessionKeeper(shell.backend.url);
   if (import.meta.env.PROD) {
     enableOfflineHost(window.localStorage);
   }
