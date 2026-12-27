@@ -102,3 +102,10 @@ export function slotDeleteFailure(error) {
     ),
   };
 }
+
+/** A refused sign-in comes with its reason. Other failures stay generic. */
+export function vaultLoadError(error) {
+  const fallback = "The vault on this server could not be loaded.";
+  const status = error && error.response ? error.response.status : 0;
+  return status === 401 ? readErrorDetail(error, fallback) : fallback;
+}

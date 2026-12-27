@@ -3,6 +3,7 @@ import {
   classifyDeleteError,
   isStepUpError,
   slotDeleteFailure,
+  vaultLoadError,
 } from "./errors";
 
 test("last company owner is reported separately from other failures", () => {
@@ -102,5 +103,26 @@ test("string and list error bodies stay readable", () => {
   ).toEqual({
     dataDeleted: false,
     detail: "The account could not be deleted.",
+  });
+});
+
+describe("vaultLoadError", () => {
+  const generic = "The vault on this server could not be loaded.";
+
+  it("shows why the server refused the sign-in", () => {
+    const detail = "The address is not verified.";
+    expect(
+      vaultLoadError({ response: { status: 401, data: { detail } } })
+    ).toBe(detail);
+  });
+
+  it("keeps other failures generic", () => {
+    expect(vaultLoadError(new Error("network"))).toBe(generic);
+    expect(vaultLoadError({ response: { status: 401, data: "" } })).toBe(
+      generic
+    );
+    expect(vaultLoadError({ response: { status: 500, data: "<html>" } })).toBe(
+      generic
+    );
   });
 });
