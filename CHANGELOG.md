@@ -21,6 +21,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog-emoji/master/CHANGELOG.md
 -->
 
+## [Unreleased]
+
+### 🐛 Bug Fixes
+
+- Closing the app no longer signs you out. The session is kept on the device until you sign out, or until it expires after 7 days without opening the app
+- Opening the app offline, or while the sign-in server is down, no longer signs you out. Sync starts again once the connection is back
+- Several open tabs no longer sign each other out when they renew the session at the same time
+
 ## [3.0.0] - 2026-12-27
 
 ### ✨ Feature

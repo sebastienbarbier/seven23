@@ -735,6 +735,14 @@ export default function VaultGate() {
     }
   }, [shellAuthenticated, phase]);
 
+  // The first check fails when the app opens without a network. Try again once
+  // the session is back.
+  useEffect(() => {
+    if (shellAuthenticated && phase === "error") {
+      dispatch(VaultActions.inspect());
+    }
+  }, [shellAuthenticated]);
+
   const load = (inFront) => {
     if (inFront) {
       setOpening("loading");
