@@ -296,8 +296,8 @@ aside.navigation {
   border-radius: 16px;
 
   @media screen and (min-width: variables.$smallScreen) {
-    bottom: calc(20px + env(safe-area-inset-bottom));
-    right: calc(20px + env(safe-area-inset-right));
+    bottom: calc(20px + #{variables.$appGap} + env(safe-area-inset-bottom));
+    right: calc(20px + #{variables.$appGap} + env(safe-area-inset-right));
   }
 
   @media screen and (max-width: variables.$smallScreen - 1px) {

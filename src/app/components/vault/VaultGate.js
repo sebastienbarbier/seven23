@@ -1,9 +1,15 @@
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import ExpandLess from "@mui/icons-material/ExpandLess";
+import ExpandMore from "@mui/icons-material/ExpandMore";
 import FingerprintIcon from "@mui/icons-material/Fingerprint";
+import LockOpenIcon from "@mui/icons-material/LockOpen";
 import QrCodeScannerIcon from "@mui/icons-material/QrCodeScanner";
 import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
+import CircularProgress from "@mui/material/CircularProgress";
+import Collapse from "@mui/material/Collapse";
 import Container from "@mui/material/Container";
 import Divider from "@mui/material/Divider";
 import FormControlLabel from "@mui/material/FormControlLabel";
@@ -11,7 +17,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import md5 from "blueimp-md5";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 
 import AppActions from "../../actions/AppActions";
@@ -134,13 +140,18 @@ function ProtectPanel({ cipher, recoveryKey, onDone }) {
   }, []);
 
   const finish = () => {
-    dispatch(VaultActions.refreshSlots()).then(() => {
-      dispatch({ type: UPDATE_ENCRYPTION, cipher });
-      dispatch(VaultActions.cacheCipher(cipher, recoveryKey)).then(() => {
+    // The unlock method is saved by now: a list that fails to refresh must not
+    // keep the user on this screen.
+    return dispatch(VaultActions.refreshSlots())
+      .catch(console.error)
+      .then(() => {
+        dispatch({ type: UPDATE_ENCRYPTION, cipher });
+        return dispatch(VaultActions.cacheCipher(cipher, recoveryKey));
+      })
+      .then(() => {
         dispatch(UserActions.update({ key_verified: true })).catch(() => {});
         onDone();
       });
-    });
   };
 
   const addPasskey = () => {
@@ -441,10 +452,23 @@ function UnlockScreen({ slots, onDone }) {
   const passkeys = slots.filter((slot) => slot.kind === "passkey_prf");
   const passphrases = slots.filter((slot) => slot.kind === "passphrase");
   const recoveries = slots.filter((slot) => slot.kind === "recovery_key");
+  // Folded away, unless it is the only saved way in.
+  const [showRecovery, setShowRecovery] = useState(
+    passkeys.length + passphrases.length === 0
+  );
 
   const succeed = (cipher, recoveryKey) => {
     dispatch({ type: UPDATE_ENCRYPTION, cipher });
-    dispatch(VaultActions.cacheCipher(cipher, recoveryKey)).then(onDone);
+    dispatch(VaultActions.cacheCipher(cipher, recoveryKey))
+      .then(onDone)
+      .catch((exception) => {
+        console.error(exception);
+        setBusy(false);
+        setScanning(false);
+        setError(
+          "The vault was opened, but this browser could not save its key."
+        );
+      });
   };
 
   const tryPasskey = (slot) => {
@@ -545,36 +569,18 @@ function UnlockScreen({ slots, onDone }) {
                   type="submit"
                   variant={passkeys.length ? "outlined" : "contained"}
                   disableElevation
-                  disabled={busy}
+                  loading={busy}
+                  loadingPosition="start"
+                  startIcon={<LockOpenIcon />}
                 >
                   Unlock with passphrase
                 </Button>
               </Stack>
             </form>
           )}
-          {recoveries.length > 0 && (
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                trySecret(recoveries, recovery, true);
-              }}
-            >
-              <Stack spacing={1}>
-                <TextField
-                  label="Recovery key"
-                  autoComplete="off"
-                  value={recovery}
-                  onChange={(event) => setRecovery(event.target.value)}
-                  fullWidth
-                  helperText="Use this if you do not have the passphrase or passkey."
-                />
-                <Button type="submit" variant="outlined" disabled={busy}>
-                  Unlock with recovery key
-                </Button>
-              </Stack>
-            </form>
+          {(passkeys.length > 0 || passphrases.length > 0) && (
+            <Divider>or</Divider>
           )}
-          <Divider>or</Divider>
           {scanning ? (
             <QrScanner
               onResult={acceptQr}
@@ -593,6 +599,44 @@ function UnlockScreen({ slots, onDone }) {
             >
               Scan QR code
             </Button>
+          )}
+          {recoveries.length > 0 && (
+            <Box>
+              <Button
+                fullWidth
+                color="inherit"
+                size="small"
+                aria-expanded={showRecovery}
+                aria-controls="vault-recovery"
+                endIcon={showRecovery ? <ExpandLess /> : <ExpandMore />}
+                onClick={() => setShowRecovery(!showRecovery)}
+                id="cy_show_recovery"
+              >
+                Use my recovery key
+              </Button>
+              <Collapse in={showRecovery} id="vault-recovery">
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    trySecret(recoveries, recovery, true);
+                  }}
+                >
+                  <Stack spacing={1}>
+                    <TextField
+                      label="Recovery key"
+                      autoComplete="off"
+                      value={recovery}
+                      onChange={(event) => setRecovery(event.target.value)}
+                      fullWidth
+                      helperText="Use this if you do not have the passphrase or passkey."
+                    />
+                    <Button type="submit" variant="outlined" disabled={busy}>
+                      Unlock with recovery key
+                    </Button>
+                  </Stack>
+                </form>
+              </Collapse>
+            </Box>
           )}
         </PanelContent>
       }
@@ -615,6 +659,60 @@ function UnlockScreen({ slots, onDone }) {
   );
 }
 
+function OpeningScreen({ failed, onRetry }) {
+  return (
+    <VaultPanel
+      title={failed ? "Your data could not be loaded" : "Opening your budget"}
+      content={
+        failed ? (
+          <PanelContent>
+            <Alert severity="error" id="cy_opening_error">
+              Your vault is unlocked, but your data could not be loaded. Nothing
+              was lost. Check your connection and try again.
+            </Alert>
+          </PanelContent>
+        ) : (
+          <Stack
+            role="status"
+            spacing={3}
+            sx={{
+              minHeight: "100%",
+              alignItems: "center",
+              justifyContent: "center",
+              textAlign: "center",
+              p: 4,
+            }}
+            id="cy_opening"
+          >
+            <Box sx={{ position: "relative", display: "inline-flex" }}>
+              <CircularProgress size={96} thickness={2.5} />
+              <LockOpenIcon
+                color="primary"
+                sx={{ position: "absolute", inset: 0, m: "auto", fontSize: 36 }}
+              />
+            </Box>
+            <Typography variant="h6">Vault unlocked</Typography>
+            <Typography color="text.secondary">
+              Downloading and decrypting your data. This can take a moment on a
+              new device.
+            </Typography>
+          </Stack>
+        )
+      }
+      footer={
+        <PanelFooter>
+          <LogoutButton />
+          {failed && (
+            <Button variant="contained" disableElevation onClick={onRetry}>
+              Try again
+            </Button>
+          )}
+        </PanelFooter>
+      }
+    />
+  );
+}
+
 export default function VaultGate() {
   const dispatch = useDispatch();
   const phase = useSelector((state) => state.vault.phase);
@@ -623,7 +721,13 @@ export default function VaultGate() {
   const shellAuthenticated = useSelector(
     (state) => state.user.shellAuthenticated
   );
+  const hasAccount = useSelector(
+    (state) => state.accounts.remote.length + state.accounts.local.length >= 1
+  );
   const synced = useRef(false);
+  const prompted = useRef(false);
+  // First load after an unlock: "loading", "error", or null when not shown.
+  const [opening, setOpening] = useState(null);
 
   useEffect(() => {
     if (shellAuthenticated && phase === "idle") {
@@ -631,27 +735,53 @@ export default function VaultGate() {
     }
   }, [shellAuthenticated, phase]);
 
-  useEffect(() => {
-    if (!shellAuthenticated || phase !== "ready" || synced.current) {
-      return;
+  const load = (inFront) => {
+    if (inFront) {
+      setOpening("loading");
     }
-    synced.current = true;
-    const load = () => {
-      dispatch(UserActions.login()).catch((exception) => {
+    dispatch(UserActions.login())
+      .then(() => setOpening(null))
+      .catch((exception) => {
         console.error(exception);
+        if (inFront) {
+          setOpening("error");
+          return;
+        }
         dispatch(
           AppActions.snackbar(
             "You are signed in, but your data could not be loaded.",
             "Try again",
-            load
+            () => load(false)
           )
         );
       });
-    };
-    load();
+  };
+
+  // Before the browser paints: the welcome screen must not show in between.
+  useLayoutEffect(() => {
+    if (!shellAuthenticated) {
+      prompted.current = false;
+      setOpening(null);
+      return;
+    }
+    if (["setup", "migrate", "unlock"].includes(phase)) {
+      prompted.current = true;
+    }
+    if (phase !== "ready" || synced.current) {
+      return;
+    }
+    synced.current = true;
+    // With accounts already on screen, a reload refreshes them quietly.
+    load(prompted.current || !hasAccount);
   }, [shellAuthenticated, phase]);
 
   const done = () => {};
+
+  if (shellAuthenticated && phase === "ready" && opening) {
+    return (
+      <OpeningScreen failed={opening === "error"} onRetry={() => load(true)} />
+    );
+  }
 
   if (!shellAuthenticated || phase === "ready" || phase === "idle") {
     return null;

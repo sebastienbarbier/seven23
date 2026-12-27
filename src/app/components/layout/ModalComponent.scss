@@ -54,6 +54,15 @@
       transform: translateX(20px);
     }
 
+    // Same gap and corners as the app behind it.
+    @media screen and (min-width: variables.$smallScreen) {
+      top: variables.$appGap;
+      bottom: variables.$appGap;
+      right: variables.$appGap;
+      border-radius: variables.$radiusCorner;
+      overflow: hidden;
+    }
+
   }
 
   &.open {

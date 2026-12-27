@@ -31,6 +31,7 @@ import SyncButton from "../accounts/SyncButton";
 import CurrencySelector from "../currency/CurrencySelector";
 
 import AppActions from "../../actions/AppActions";
+import { gravatarUrl } from "../../utils/gravatar";
 
 import "./UserButton.scss";
 
@@ -49,6 +50,7 @@ export default function UserButton({ direction = "bottom" }) {
   const [open, setOpen] = useState(false);
   const [anchorEl, setAnchorEl] = useState(null);
   const [first_letter, setFirstLetter] = useState(null);
+  const [gravatar, setGravatar] = useState("");
   const [nomadlist, setNomadlist] = useState(
     networks && networks.nomadlist && networks.nomadlist.data
       ? networks.nomadlist.data.photo || null
@@ -65,6 +67,22 @@ export default function UserButton({ direction = "bottom" }) {
       setFirstLetter(first_letter);
     }
   }, [profile]);
+
+  const wantsGravatar =
+    profile && profile.profile && profile.profile.avatar === "GRAVATAR";
+  const email = profile ? profile.email : "";
+  useEffect(() => {
+    let ignore = false;
+    setGravatar("");
+    if (wantsGravatar) {
+      gravatarUrl(email)
+        .then((url) => !ignore && setGravatar(url))
+        .catch(console.error);
+    }
+    return () => {
+      ignore = true;
+    };
+  }, [wantsGravatar, email]);
 
   useEffect(() => {
     setNomadlist(
@@ -85,8 +103,16 @@ export default function UserButton({ direction = "bottom" }) {
     setOpen(!open);
   };
 
-  let avatar_component = (
+  const avatarSources = {
+    GRAVATAR: gravatar,
+    NOMADLIST: nomadlist,
+  };
+  const avatarKind = profile && profile.profile && profile.profile.avatar;
+
+  // The initial shows when there is no picture or it fails to load.
+  const avatar_component = (
     <Avatar
+      src={avatarSources[avatarKind] || undefined}
       style={{
         height: 30,
         width: 30,
@@ -100,38 +126,6 @@ export default function UserButton({ direction = "bottom" }) {
       {first_letter}
     </Avatar>
   );
-
-  if (profile && profile.profile) {
-    if (profile.profile.avatar == "GRAVATAR") {
-      avatar_component = (
-        <Avatar
-          style={{
-            height: 30,
-            width: 30,
-            marginTop: 1,
-            background: "rgba(0, 0, 0, 0.3)",
-            color: "white",
-          }}
-        >
-          {first_letter}
-        </Avatar>
-      );
-    }
-
-    if (profile.profile.avatar == "NOMADLIST" && nomadlist) {
-      avatar_component = (
-        <Avatar
-          src={nomadlist}
-          style={{
-            height: 30,
-            width: 30,
-            marginTop: 1,
-            background: "rgba(0, 0, 0, 0.3)",
-          }}
-        />
-      );
-    }
-  }
 
   return (
     <div className="wrapperMobile">
