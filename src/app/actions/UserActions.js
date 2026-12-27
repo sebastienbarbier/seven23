@@ -8,7 +8,9 @@ import TransactionActions from "./TransactionActions";
 
 // Login stuff
 import storage from "../storage";
+import { persistor } from "../store";
 import { accountDeleteFailure, classifyDeleteError } from "../shell/errors";
+import { signOutInOrder } from "../shell/signOut";
 import { userProfilePatch } from "../shell/profilePatch";
 import { isAllowedServerUrl } from "../shell/urlPolicy";
 import {
@@ -177,29 +179,35 @@ var UserActions = {
         } else {
           dispatch({ type: USER_LOGOUT_LOADING });
 
-          requestShellLogout();
           encryption.reset();
           const userId = deviceVaultId(getState().user.shellUser);
           const { account, accounts } = getState();
           const remote_accounts = (accounts.remote || []).map((c) => c.id);
           const stayOn =
             account && account.isLocal ? account : (accounts.local || [])[0];
-          clearDeviceKey(userId)
-            .catch(() => {})
-            .then(() =>
+          signOutInOrder({
+            clear: () =>
               Promise.all([
+                clearDeviceKey(userId).catch(() => {}),
                 CategoryActions.flush(remote_accounts),
                 TransactionActions.flush(remote_accounts),
                 ChangeActions.flush(remote_accounts),
-              ])
-            )
-            .then(() => {
+              ]),
+            commit: () => {
               dispatch({ type: USER_LOGOUT });
               if (stayOn) {
-                dispatch(AccountsActions.switchAccount(stayOn, force));
+                dispatch(AccountsActions.switchAccount(stayOn, force)).catch(
+                  console.error
+                );
               }
-              resolve();
-            });
+            },
+            goHome: () => {
+              dispatch(AppActions.navigate("/"));
+              window.location.hash = "#/";
+            },
+            save: () => persistor.flush(),
+            leave: requestShellLogout,
+          }).then(resolve);
         }
       });
     };
