@@ -21,10 +21,19 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog-emoji/master/CHANGELOG.md
 -->
 
-## [Unreleased]
+## [3.0.0] - 2026-12-27
 
 ### ✨ Feature
 
+- Sign in with Shellui (email magic link and GitHub, with Apple, Microsoft, and Google ready when the company enables them) inside a fullscreen `@shellui/core` host. Seven23 keeps its own interface, with no Shellui sidebar or top bar
+- Seven23's light and dark theme follows Shellui `appearance.colorScheme` (`light`, `dark`, or `system`). Changing dark mode in Seven23 settings updates the Shellui host, including the sign-in page
+- API calls use `Authorization: Bearer` and refresh a short-lived access token in the background, including a retry after a 401
+- Zero-knowledge vault: the master encryption key is wrapped in the browser (AES-GCM) into a recovery key, an optional passkey (WebAuthn PRF), and an optional vault passphrase (PBKDF2-SHA256). The server only stores the wrapped key. Once a device is unlocked, the key stays on that device
+- Existing encrypted data can be opened with the old password or the saved v1 encryption key and wrapped without re-encrypting transactions
+- Settings can back up the recovery key, add or remove passkeys, and set or change the vault passphrase. An unlocked device can show a short-lived QR code so another signed-in device can scan the same key. The code stays in the browser.
+- Profile updates sync the first name to Shellui Identity when that call is supported. Deleting an account removes Seven23 data and the Shellui account, and explains a recent sign-in requirement or a last-owner refusal
+- Company owners and staff get a link to the Shellui admin URL from `GET /api/init`
+- Self-hosted servers: `GET /api/init` supplies `shellui.identity_url`, `shellui.company_id` (optional), and `shellui.admin_url`. Switching server reloads the host with that identity
 - Sign-in stays inside Seven23. Email magic links and the OAuth providers enabled for the Shellui company (GitHub, Apple, Microsoft, Google, and any other provider Identity returns) use the app's Material UI, including light and dark mode. The fullscreen host still sends the magic link, stores the PKCE verifier, and finishes `/login/callback`
 - Privacy Policy, Terms, and the legal notice are available before sign-in, on the welcome screen, and in Settings. Server terms stay sanitized. The Seven23 website documents stay linked
 - Shellui admin opens inside Seven23 at `/admin`, in a frame managed by the shell
@@ -32,6 +41,7 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 
 ### 🚨 Changed
 
+- Breaks compatibility with Seven23 server v1 and v2 token authentication. Cloud sync requires a v3 server and Shellui Identity
 - On desktop, the primary color shows all around the app and the welcome screen, with rounded corners. Side panels follow the same gap
 - The privacy and legal documents sit at the bottom of the welcome screen
 - "Unlock this device" offers the QR code before the recovery key, which is folded at the bottom
@@ -42,10 +52,13 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 - Security settings are now "Encryption and recovery", grouped by recovery, ways to unlock, and devices. After a reload, they ask to unlock the vault before a change
 - "Lock this device" restarts the app on the unlock screen
 
-### 🔒 Security
+### 📚 Documentation
 
-- A link with `?server=` can no longer send the session token to that server. Nothing connects to another server until the user accepts it
-- Update build dependencies with known vulnerabilities
+- Self-hosting now describes running Seven23 next to Shellui Identity with Docker Compose
+
+### 🗑 Removed
+
+- Username and password sign-in, including `/password/reset`, `/resetpassword`, and the username and password fields in settings. Local on-device accounts still work without an account
 
 ### 🐛 Bug Fixes
 
@@ -74,37 +87,13 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 - Settings rows respond to hover, keyboard focus, selection, and disabled state again
 - "Link another device" explains where to scan its QR code, and the code lasts 3 minutes instead of 1. The pairing code can be typed in lowercase, with spaces, or without dashes, and an expired code no longer looks like a wrong one
 
-## [3.0.0] - 2026-12-18
-
-### ✨ Feature
-
-- Sign in with Shellui (email magic link and GitHub, with Apple, Microsoft, and Google ready when the company enables them) inside a fullscreen `@shellui/core` host. Seven23 keeps its own interface, with no Shellui sidebar or top bar
-- Seven23's light and dark theme follows Shellui `appearance.colorScheme` (`light`, `dark`, or `system`). Changing dark mode in Seven23 settings updates the Shellui host, including the sign-in page
-- API calls use `Authorization: Bearer` and refresh a short-lived access token in the background, including a retry after a 401
-- Zero-knowledge vault: the master encryption key is wrapped in the browser (AES-GCM) into a recovery key, an optional passkey (WebAuthn PRF), and an optional vault passphrase (PBKDF2-SHA256). The server only stores the wrapped key. Once a device is unlocked, the key stays on that device
-- Existing encrypted data can be opened with the old password or the saved v1 encryption key and wrapped without re-encrypting transactions
-- Settings can back up the recovery key, add or remove passkeys, and set or change the vault passphrase. An unlocked device can show a short-lived QR code so another signed-in device can scan the same key. The code stays in the browser.
-- Profile updates sync the first name to Shellui Identity when that call is supported. Deleting an account removes Seven23 data and the Shellui account, and explains a recent sign-in requirement or a last-owner refusal
-- Company owners and staff get a link to the Shellui admin URL from `GET /api/init`
-- Self-hosted servers: `GET /api/init` supplies `shellui.identity_url`, `shellui.company_id` (optional), and `shellui.admin_url`. Switching server reloads the host with that identity
-
-### 🚨 Changed
-
-- Breaks compatibility with Seven23 server v1 and v2 token authentication. Cloud sync requires a v3 server and Shellui Identity
-
-### 🗑 Removed
-
-- Username and password sign-in, including `/password/reset`, `/resetpassword`, and the username and password fields in settings. Local on-device accounts still work without an account
-
-### 📚 Documentation
-
-- Self-hosting now describes running Seven23 next to Shellui Identity with Docker Compose
-
 ### 🔒 Security
 
 - The host only accepts same-origin server changes, and identity and admin URLs must be https (or local http). The vault key is a non-extractable key in IndexedDB, not a string in localStorage. QR handoff encrypts the key with a pairing code. Terms HTML is sanitized, currency signs are escaped, and the Docker image sends framing and content-type headers.
 
 - Account deletion and removal of a recovery key, or of the slot that would leave only one, ask for a fresh sign-in when the server returns HTTP 403. `key_verified` is sent as a flat field on `PATCH /api/v1/user/`.
+- A link with `?server=` can no longer send the session token to that server. Nothing connects to another server until the user accepts it
+- Update build dependencies with known vulnerabilities
 
 ## [2.3.0] - 2026-12-17
 
