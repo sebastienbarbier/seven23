@@ -21,6 +21,7 @@ import {
   migrateToVault,
   readRemoteData,
 } from "../vault/migration";
+import { vaultLoadError } from "../shell/errors";
 import { forgetLegacyKey, forgetLegacyKeyOf } from "../vault/legacyKey";
 import { enrollPasskey, unlockPasskey } from "../vault/passkey";
 
@@ -140,7 +141,7 @@ const VaultActions = {
                 type: VAULT_STATE,
                 patch: {
                   phase: "error",
-                  error: "The vault on this server could not be loaded.",
+                  error: vaultLoadError(exception),
                 },
               });
             });

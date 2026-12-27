@@ -45,6 +45,7 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 
 ### 🐛 Bug Fixes
 
+- When the server refuses a sign-in, for example because the email address is not verified, the vault screen shows the reason
 - Upgrading from Seven23 2.x keeps the encryption key of an open session until the data is converted, and uses it instead of asking for the old password. The first start of 3.0 used to erase it, which locked out anyone who forgot their password and never saved the key
 - Changes that were not synced yet are kept while signed out. Coming back to the app before signing in emptied the list of changes to send
 - `next.seven23.io` connects to `api.next.seven23.io` by default
