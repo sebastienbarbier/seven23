@@ -511,7 +511,11 @@ var UserActions = {
                           .then((accounts) => {
                             // If after init user has no account, we redirect ot create one.
                             dispatch(ServerActions.sync(true))
-                              .then(() => {
+                              .then((result) => {
+                                if (result === false) {
+                                  reject(new Error("The first sync failed."));
+                                  return;
+                                }
                                 dispatch({
                                   type: USER_LOGIN,
                                 });

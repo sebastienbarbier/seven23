@@ -32,6 +32,10 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 
 ### 🚨 Changed
 
+- On desktop, the primary color shows all around the app and the welcome screen, with rounded corners. Side panels follow the same gap
+- The privacy and legal documents sit at the bottom of the welcome screen
+- "Unlock this device" offers the QR code before the recovery key, which is folded at the bottom
+- After an unlock, a loading screen stays until the data is there. A failure shows a retry and a logout
 - The sign-in screen introduces only the methods the server offers, such as email and GitHub
 - Sign in again, for account deletion or a vault change, opens the Seven23 sign-in screen. It no longer opens the Shellui `/login` page
 - Vault backup, passphrase, and unlock screens use the same side panel as sign-in, with a logout action
@@ -45,6 +49,9 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 
 ### 🐛 Bug Fixes
 
+- The Gravatar picture is back, and an address without one shows the initial at the right size
+- A first download that fails halfway is reported. The app used to open with missing data
+- Setting up or opening the vault no longer loads forever when its last step fails
 - Logout removes the accounts from the device and opens the welcome screen. The page left for the Shellui logout before the data was cleared, then came back to the settings with the accounts still listed
 - When the server refuses a sign-in, for example because the email address is not verified, the vault screen shows the reason
 - Upgrading from Seven23 2.x keeps the encryption key of an open session until the data is converted, and uses it instead of asking for the old password. The first start of 3.0 used to erase it, which locked out anyone who forgot their password and never saved the key

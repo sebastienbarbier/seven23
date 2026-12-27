@@ -199,13 +199,17 @@ const ServerActions = {
               dispatch({
                 type: SERVER_ERROR,
               });
-              dispatch({
-                type: SNACKBAR,
-                snackbar: {
-                  message: "Server sync just failed. Please try again later.",
-                },
-              });
+              // The first load is forced, and its caller shows the failure.
+              if (!force) {
+                dispatch({
+                  type: SNACKBAR,
+                  snackbar: {
+                    message: "Server sync just failed. Please try again later.",
+                  },
+                });
+              }
             }
+            return false;
           });
       }
     };

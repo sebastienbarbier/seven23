@@ -61,10 +61,10 @@ export default function GetStarted(props) {
             {!isStandAlone && (
               <InstallApp className="showMobile" sx={{ mt: 4, mb: 4 }} />
             )}
-            <div style={{ marginTop: 24 }}>
-              <LegalNotices intro="Privacy and legal documents:" />
-            </div>
           </footer>
+        </Container>
+        <Container className="welcome_legal">
+          <LegalNotices intro="Privacy and legal documents:" />
         </Container>
       </div>
     </>
