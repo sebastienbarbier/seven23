@@ -7,14 +7,6 @@ jobs:
       matrix:
         node-version: [24]
         # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
-    services:
-      seven23:
-        image: sebastienbarbier/seven23
-        env:
-          ALLOW_ACCOUNT_CREATION: True
-        ports:
-          # Maps tcp port 5432 on service container to the host
-          - 8000:8000
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Use Node.js ${{ matrix.node-version }}
