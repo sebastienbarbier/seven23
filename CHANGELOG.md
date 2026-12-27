@@ -23,9 +23,14 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 
 ## [Unreleased]
 
+### 🛠 Improvements
+
+- When the session has ended, the app shows a sign-in screen instead of the synced accounts. Changes that are not synced yet are kept and sent after signing in. Offline use and accounts kept on the device only still work
+- Signing in as another user on a device that still holds synced accounts asks to remove them first, so two budgets never mix
+
 ### 🐛 Bug Fixes
 
-- Closing the app no longer signs you out. The session is kept on the device until you sign out, or until it expires after 7 days without opening the app
+- Closing the app no longer signs you out. The session is kept on the device until you sign out, or until it expires on the sign-in server
 - Opening the app offline, or while the sign-in server is down, no longer signs you out. Sync starts again once the connection is back
 - Several open tabs no longer sign each other out when they renew the session at the same time
 

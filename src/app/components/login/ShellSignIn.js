@@ -33,7 +33,7 @@ const EMPTY_SETTINGS = {
   providers: [],
 };
 
-export default function ShellSignIn({ stepUp, showLegal = true }) {
+export default function ShellSignIn({ stepUp, hideIntro, showLegal = true }) {
   const dispatch = useDispatch();
   const server = useSelector((state) => state.server);
   const identity = resolveShellui(server.shellui);
@@ -203,7 +203,7 @@ export default function ShellSignIn({ stepUp, showLegal = true }) {
 
   return (
     <Stack spacing={2} sx={{ mt: 1 }}>
-      {intro && <Typography>{intro}</Typography>}
+      {intro && !hideIntro && <Typography>{intro}</Typography>}
       {!embedded && (
         <Alert severity="info">
           Open Seven23 from the app host to sign in. A local account still works
