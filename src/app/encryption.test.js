@@ -184,4 +184,22 @@ test("Test encrypt", async () => {
 
   const decrypted2 = await encryption.decrypt(jwe);
   expect(decrypted2).toBe(stringToEncrypt);
+  const saved = encryption.snapshot();
+  encryption.reset();
+  expect(encryption.snapshot()).toBe(null);
+  encryption.restore(saved);
+  expect(await encryption.decrypt(jwe)).toBe(stringToEncrypt);
+});
+
+//
+// A new tab only has the device key, not the text it was made from
+//
+test("accepts the saved device key", async () => {
+  await encryption.key("abcd");
+  const deviceKey = encryption.snapshot();
+  const encrypted = await encryption.encrypt({ name: "Main" });
+
+  encryption.reset();
+  await encryption.key(deviceKey);
+  expect(await encryption.decrypt(encrypted)).toEqual({ name: "Main" });
 });

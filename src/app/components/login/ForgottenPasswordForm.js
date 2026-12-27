@@ -9,6 +9,7 @@ import Container from "@mui/material/Container";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import useRouteTitle from "../../hooks/useRouteTitle";
+import { SIGN_IN_PATH } from "../../shell/signInRoute";
 
 import ModalLayoutComponent from "../layout/ModalLayoutComponent";
 
@@ -83,7 +84,7 @@ export default function ForgottenPasswordForm(props) {
     if (props.onClose) {
       props.onClose();
     } else {
-      navigate("/login");
+      navigate(SIGN_IN_PATH);
     }
   };
 

@@ -1,6 +1,6 @@
 describe("Transactions", () => {
   beforeEach(() => {
-    cy.visit('/');
+    cy.visit("/app/index.html");
     cy.setLocalAccount();
   });
 

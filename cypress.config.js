@@ -13,5 +13,8 @@ module.exports = defineConfig({
     },
     baseUrl: 'http://localhost:3000',
     specPattern: 'cypress/e2e/**/*.{js,jsx,ts,tsx}',
+    // The webpack dev server is the app alone. The hosted spec needs the
+    // production host at the site root (cypress.production.config.js).
+    excludeSpecPattern: ['cypress/e2e/hosted_sign_in_spec.js'],
   },
 })

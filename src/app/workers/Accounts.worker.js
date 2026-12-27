@@ -1,4 +1,7 @@
 import axios from "axios";
+import { installWorkerAuth } from "../api/workerAuth";
+
+installWorkerAuth();
 
 import { v4 as uuidv4 } from "uuid";
 import encryption from "../encryption";
@@ -85,7 +88,7 @@ function recursiveCategoryImport2(json, url, token, parent = null) {
             url: joinServerUrl(url, "/api/v1/categories"),
             method: "POST",
             headers: {
-              Authorization: "Token " + token,
+              Authorization: "Bearer " + token,
             },
             data: categories,
           })
@@ -242,7 +245,7 @@ onmessage = function (event) {
             url: joinServerUrl(url, "/api/v1/accounts"),
             method: "POST",
             headers: {
-              Authorization: "Token " + token,
+              Authorization: "Bearer " + token,
             },
             data: json.account,
           })
@@ -314,7 +317,7 @@ onmessage = function (event) {
                       url: joinServerUrl(url, "/api/v1/changes"),
                       method: "POST",
                       headers: {
-                        Authorization: "Token " + token,
+                        Authorization: "Bearer " + token,
                       },
                       data: changes,
                     }).then((response) => {
@@ -412,7 +415,7 @@ onmessage = function (event) {
                       url: joinServerUrl(url, "/api/v1/debitscredits"),
                       method: "POST",
                       headers: {
-                        Authorization: "Token " + token,
+                        Authorization: "Bearer " + token,
                       },
                       data: transactions,
                     })
@@ -497,7 +500,7 @@ onmessage = function (event) {
         url: joinServerUrl(url, "/api/v1/accounts"),
         method: "get",
         headers: {
-          Authorization: "Token " + token,
+          Authorization: "Bearer " + token,
         },
       })
         .then(function (response) {
@@ -553,7 +556,7 @@ onmessage = function (event) {
                         url: joinServerUrl(url, "/api/v1/accounts"),
                         method: "PATCH",
                         headers: {
-                          Authorization: "Token " + token,
+                          Authorization: "Bearer " + token,
                         },
                         data: accounts,
                       })

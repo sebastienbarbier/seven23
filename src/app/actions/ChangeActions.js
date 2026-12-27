@@ -10,6 +10,7 @@ import {
 } from "../constants";
 
 import axios from "axios";
+import { attachTokenRefresh } from "../shell/session";
 import { v4 as uuidv4 } from "uuid";
 import encryption from "../encryption";
 import storage from "../storage";
@@ -21,6 +22,7 @@ import TransactionsActions from "./TransactionActions";
 const worker = new Worker(
   new URL("../workers/Changes.worker.js", import.meta.url)
 );
+attachTokenRefresh(worker);
 
 var ChangesActions = {
   sync: () => {
@@ -79,7 +81,7 @@ var ChangesActions = {
                   url: "/api/v1/changes",
                   method: "POST",
                   headers: {
-                    Authorization: "Token " + getState().user.token,
+                    Authorization: "Bearer " + getState().user.token,
                   },
                   data: changes,
                 }).then((response) => {
@@ -162,7 +164,7 @@ var ChangesActions = {
                   url: "/api/v1/changes",
                   method: "PUT",
                   headers: {
-                    Authorization: "Token " + getState().user.token,
+                    Authorization: "Bearer " + getState().user.token,
                   },
                   data: changes,
                 }).then((response) => {
@@ -184,7 +186,7 @@ var ChangesActions = {
               url: "/api/v1/changes",
               method: "DELETE",
               headers: {
-                Authorization: "Token " + getState().user.token,
+                Authorization: "Bearer " + getState().user.token,
               },
               data: sync_changes.delete,
             })
@@ -213,7 +215,7 @@ var ChangesActions = {
               url: url,
               method: "get",
               headers: {
-                Authorization: "Token " + getState().user.token,
+                Authorization: "Bearer " + getState().user.token,
               },
             })
               .then(function (response) {

@@ -32,7 +32,25 @@ export default function ImportAccount(props) {
     acceptedFiles.forEach((file) => {
       const reader = new FileReader();
       reader.onload = () => {
-        const json = JSON.parse(reader.result);
+        if (file.size > 2 * 1024 * 1024) {
+          dispatch(AppActions.snackbar("That backup is too large."));
+          return;
+        }
+        let json;
+        try {
+          json = JSON.parse(reader.result);
+        } catch {
+          dispatch(
+            AppActions.snackbar("That file is not a valid Seven23 backup.")
+          );
+          return;
+        }
+        if (!json || typeof json !== "object" || Array.isArray(json)) {
+          dispatch(
+            AppActions.snackbar("That file is not a valid Seven23 backup.")
+          );
+          return;
+        }
         setIsImporting(true);
         if (props.onImport) {
           props.onImport();

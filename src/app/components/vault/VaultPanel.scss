@@ -1,0 +1,13 @@
+@use "../../../www/styles/variables";
+
+.vaultPanel {
+  // Above the regular modal (1099), below MUI dialogs and snackbars.
+  z-index: 1100;
+
+  // The welcome screen already dims its background.
+  &.launcher:before {
+    @media screen and (min-width: variables.$smallScreen) {
+      visibility: hidden;
+    }
+  }
+}

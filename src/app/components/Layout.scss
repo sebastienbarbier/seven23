@@ -66,7 +66,7 @@ $animation-duration-nav: 300ms;
 
       // Tail on the side
       @media screen and (min-width: variables.$smallScreen) {
-        width: calc(100vw - 400px);
+        width: calc(100vw - 400px - #{variables.$appGap});
         nav {
           left: -40px;
           transition: left $animation-duration-nav;
@@ -163,7 +163,9 @@ $animation-duration-nav: 300ms;
 
         // Dekstop view
         @media screen and (min-width: variables.$smallScreen) {
-          border-radius: variables.$radiusCorner 0 0 variables.$radiusCorner;
+          height: auto;
+          margin: variables.$appGap variables.$appGap variables.$appGap 0;
+          border-radius: variables.$radiusCorner;
           overflow: hidden;
 
           &:before {

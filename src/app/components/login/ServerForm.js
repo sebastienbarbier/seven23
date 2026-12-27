@@ -9,6 +9,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 
 import ServerActions from "../../actions/ServerActions";
+import { SIGN_IN_PATH } from "../../shell/signInRoute";
 
 import ModalLayoutComponent from "../layout/ModalLayoutComponent";
 
@@ -80,7 +81,7 @@ export default function ServerForm(props) {
           if (props.onSubmit) {
             props.onSubmit();
           } else {
-            navigate("/login");
+            navigate(SIGN_IN_PATH);
           }
         })
         .catch((exception) => {
@@ -101,7 +102,7 @@ export default function ServerForm(props) {
     if (props.onClose) {
       props.onClose();
     } else {
-      navigate("/login");
+      navigate(SIGN_IN_PATH);
     }
   };
 

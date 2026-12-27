@@ -12,6 +12,7 @@ import Fade from "@mui/material/Fade";
 import Tooltip from "@mui/material/Tooltip";
 
 import { amountWithCurrencyToString } from "../../utils/currency";
+import { escapeHtml } from "../../utils/escapeHtml";
 
 const DELAY_MOUSE_HOVER = 400;
 const DELAY_TAP = 140;
@@ -534,7 +535,10 @@ export default function CalendarGraph({
         }}
         style={{ display: "block", lineHeight: "1.3em" }}
         dangerouslySetInnerHTML={{
-          __html: event.target.dataset.tooltip.replace("\n", "<br/>"),
+          __html: escapeHtml(event.target.dataset.tooltip).replace(
+            /\n/g,
+            "<br/>"
+          ),
         }}
       ></span>
     );

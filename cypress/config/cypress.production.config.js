@@ -16,5 +16,7 @@ module.exports = defineConfig({
     },
     baseUrl: "http://127.0.0.1:8080",
     specPattern: 'cypress/e2e/**/*.{js,jsx,ts,tsx}',
+    // Hosted sign-in needs modifyObstructiveCode off. See cypress.hosted.config.js.
+    excludeSpecPattern: ['cypress/e2e/hosted_sign_in_spec.js'],
   },
 })

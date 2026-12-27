@@ -7,9 +7,7 @@ import HowToInstall from "./components/launcher/HowToInstall";
 import ImportAccount from "./components/launcher/ImportAccount";
 import LoginForm from "./components/launcher/LoginForm";
 import Layout from "./components/Layout";
-import ForgottenPasswordForm from "./components/login/ForgottenPasswordForm";
 import ServerForm from "./components/login/ServerForm";
-import ResetPassword from "./components/ResetPassword";
 
 // Main categories
 import Categories from "./components/Categories";
@@ -45,6 +43,7 @@ import GuardHasAccount from "./components/guards/GuardHasAccount";
 import GuardHasNoAccount from "./components/guards/GuardHasNoAccount";
 import GuardHasNomadList from "./components/guards/GuardHasNomadList";
 import GuardIsDeveloper from "./components/guards/GuardIsDeveloper";
+import { SIGN_IN_PATH, SIGN_IN_ROUTE } from "./shell/signInRoute";
 
 function RedirectNomadlistToNomads() {
   const location = useLocation();
@@ -105,7 +104,7 @@ const routes = [
       {
         path: "import-account",
         title: "Import a .json file",
-        back: "/login",
+        back: SIGN_IN_PATH,
         element: (
           <GuardHasNoAccount>
             <ImportAccount />
@@ -113,7 +112,8 @@ const routes = [
         ),
       },
       {
-        path: "login",
+        // Not `login`: that hash is copied onto the host and opens the shell page.
+        path: SIGN_IN_ROUTE,
         title: "Welcome back",
         back: "/",
         element: (
@@ -125,28 +125,12 @@ const routes = [
       {
         path: "server",
         title: "Change server",
-        back: "/login",
+        back: SIGN_IN_PATH,
         element: (
           <GuardHasNoAccount>
             <ServerForm />
           </GuardHasNoAccount>
         ),
-      },
-      {
-        path: "password/reset",
-        title: "Forgotten password",
-        back: "/login",
-        element: (
-          <GuardHasNoAccount>
-            <ForgottenPasswordForm />
-          </GuardHasNoAccount>
-        ),
-      },
-      {
-        path: "resetpassword",
-        title: "Forgotten password",
-        back: "/login",
-        element: <ResetPassword />,
       },
       // HAS ACCOUNT
       {
@@ -350,7 +334,7 @@ const routes = [
           },
           {
             path: "server",
-            title: "Server",
+            title: "Server and sync",
             back: "/settings",
             element: (
               <GuardHasAccount>
@@ -360,7 +344,7 @@ const routes = [
           },
           {
             path: "security",
-            title: "Security",
+            title: "Encryption and recovery",
             back: "/settings",
             element: (
               <GuardHasAccount>

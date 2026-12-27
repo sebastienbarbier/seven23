@@ -1,6 +1,10 @@
 export const DB_NAME = "seven23";
 export const DB_VERSION = 15; // Cannot rollback after creation
-export const API_DEFAULT_URL = "https://api.seven23.io";
+// next.seven23.io publishes develop, which needs the develop API.
+export const API_DEFAULT_URL =
+  typeof location !== "undefined" && location.hostname === "next.seven23.io"
+    ? "https://api.next.seven23.io"
+    : "https://api.seven23.io";
 
 export const ATTACHMENT_DELETE_REQUEST = "ATTACHMENT_DELETE_REQUEST";
 export const UPDATE_ENCRYPTION = "UPDATE_ENCRYPTION";
@@ -59,6 +63,9 @@ export const USER_CHANGE_PASSWORD = "USER_CHANGE_PASSWORD";
 export const USER_CHANGE_EMAIL = "USER_CHANGE_EMAIL";
 
 export const USER_FETCH_TOKEN = "USER_FETCH_TOKEN";
+export const SHELL_SESSION = "SHELL_SESSION";
+export const SHELL_SIGNED_OUT = "SHELL_SIGNED_OUT";
+export const VAULT_STATE = "VAULT_STATE";
 export const USER_REVOKE_TOKEN = "USER_REVOKE_TOKEN";
 export const USER_DELETE_REQUEST = "USER_DELETE_REQUEST";
 export const USER_CHANGE_THEME = "USER_CHANGE_THEME";
@@ -66,6 +73,7 @@ export const USER_UPDATE_NETWORK = "USER_UPDATE_NETWORK";
 
 export const SERVER_CONNECTING = "SERVER_CONNECTING";
 export const SERVER_CONNECT = "SERVER_CONNECT";
+export const SERVER_SELECT = "SERVER_SELECT";
 export const SERVER_CONNECT_FAIL = "SERVER_CONNECT_FAIL";
 export const SERVER_SYNC = "SERVER_SYNC";
 export const SERVER_SYNCED = "SERVER_SYNCED";

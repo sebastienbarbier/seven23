@@ -7,7 +7,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import List from "@mui/material/List";
-import ListItem from "@mui/material/ListItem";
+import ListItemButton from "@mui/material/ListItemButton";
 import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
 import ListSubheader from "@mui/material/ListSubheader";
@@ -18,6 +18,7 @@ import AccountBoxIcon from "@mui/icons-material/AccountBox";
 import AccountTreeIcon from "@mui/icons-material/AccountTree";
 import MoneyIcon from "@mui/icons-material/AttachMoney";
 import CloudQueueIcon from "@mui/icons-material/CloudQueue";
+import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
 import DeveloperModeIcon from "@mui/icons-material/DeveloperMode";
 import ImportExport from "@mui/icons-material/ImportExport";
 import KeyboardArrowRight from "@mui/icons-material/KeyboardArrowRight";
@@ -28,9 +29,13 @@ import SettingsApplications from "@mui/icons-material/SettingsApplications";
 import StorageIcon from "@mui/icons-material/Storage";
 import StyleIcon from "@mui/icons-material/Style";
 
+import { isAllowedServerUrl } from "../../shell/urlPolicy";
 import UserActions from "../../actions/UserActions";
+import { isEmbeddedFrame } from "../../shell/loginBridge";
+import { openShellAdmin } from "../../shell/session";
 
 import package_json from "../../../../package.json";
+import LegalNotices from "../login/LegalNotices";
 
 export default function SettingsNavigation(props) {
   const navigate = useNavigate();
@@ -41,15 +46,15 @@ export default function SettingsNavigation(props) {
 
   const SETTINGS = {
     PROFILE: {
-      title: "User profile",
+      title: "Profile",
       url: "/settings/profile/",
-      subtitle: "Configure your data",
+      subtitle: "Name, email, and avatar",
       icon: <AccountBoxIcon />,
     },
     ACCOUNTS: {
       title: "Accounts",
       url: "/settings/accounts/",
-      subtitle: "Manage yours accounts",
+      subtitle: "Manage your accounts",
       icon: <AvLibraryBooks />,
     },
     CURRENCIES: {
@@ -65,15 +70,15 @@ export default function SettingsNavigation(props) {
       icon: <CloudQueueIcon />,
     },
     SERVER: {
-      title: "Server/Sync",
+      title: "Server and sync",
       url: "/settings/server/",
-      subtitle: "Details about your hosting",
+      subtitle: "Sync status and server details",
       icon: <StorageIcon />,
     },
     SECURITY: {
-      title: "Security",
+      title: "Encryption and recovery",
       url: "/settings/security/",
-      subtitle: "Encryption key",
+      subtitle: "Recovery key, passkeys, devices",
       icon: <Lock />,
     },
     IMPORT_EXPORT: {
@@ -95,7 +100,7 @@ export default function SettingsNavigation(props) {
       icon: <StyleIcon />,
     },
     APP: {
-      title: "About the App",
+      title: "About the app",
       url: "/settings/application/",
       subtitle: "Version, force refresh",
       icon: <SettingsApplications />,
@@ -109,6 +114,10 @@ export default function SettingsNavigation(props) {
   };
 
   const server = useSelector((state) => state.server);
+  const isStaff = useSelector((state) => state.user.isStaff);
+  const isCompanyOwner = useSelector((state) => state.user.isCompanyOwner);
+  const adminUrl =
+    (server.shellui && server.shellui.admin_url) || "https://admin.shellui.com";
 
   const [page, setPage] = useState(
     SETTINGS[
@@ -130,8 +139,7 @@ export default function SettingsNavigation(props) {
 
   const drawListItem = (_page) => {
     return (
-      <ListItem
-        button
+      <ListItemButton
         onClick={(event, index) => {
           navigate(_page.url);
         }}
@@ -143,7 +151,7 @@ export default function SettingsNavigation(props) {
           secondary={_page ? _page.subtitle : ""}
         />
         <KeyboardArrowRight />
-      </ListItem>
+      </ListItemButton>
     );
   };
 
@@ -174,15 +182,38 @@ export default function SettingsNavigation(props) {
       </List>
 
       <List
-        subheader={<ListSubheader disableSticky={true}>Hosting</ListSubheader>}
+        subheader={
+          <ListSubheader disableSticky={true}>Cloud and privacy</ListSubheader>
+        }
       >
         {server.isLogged ? (
           <>
             {drawListItem(SETTINGS.PROFILE)}
             {drawListItem(SETTINGS.SERVER)}
             {drawListItem(SETTINGS.SECURITY)}
-            <ListItem
-              button
+            {(isStaff || isCompanyOwner) && isAllowedServerUrl(adminUrl) && (
+              <ListItemButton
+                id="cy_shellui_admin"
+                {...(isEmbeddedFrame()
+                  ? { onClick: () => openShellAdmin() }
+                  : {
+                      component: "a",
+                      href: adminUrl,
+                      target: "_blank",
+                      rel: "noreferrer",
+                    })}
+              >
+                <ListItemIcon>
+                  <AdminPanelSettingsIcon />
+                </ListItemIcon>
+                <ListItemText
+                  primary="Shellui admin"
+                  secondary="Organization, members, and sign-in"
+                />
+                <KeyboardArrowRight />
+              </ListItemButton>
+            )}
+            <ListItemButton
               onClick={() => handleLogout()}
               id="cy_logout_button"
             >
@@ -193,7 +224,7 @@ export default function SettingsNavigation(props) {
                 primary="Logout"
                 secondary={`Disconnect from ${server.name}`}
               />
-            </ListItem>
+            </ListItemButton>
           </>
         ) : (
           <>{drawListItem(SETTINGS.LOGIN)}</>
@@ -210,9 +241,7 @@ export default function SettingsNavigation(props) {
       {isDeveloper && (
         <List
           subheader={
-            <ListSubheader disableSticky={true}>
-              Developement mode
-            </ListSubheader>
+            <ListSubheader disableSticky={true}>Developer</ListSubheader>
           }
         >
           {drawListItem(SETTINGS.DEVELOPER)}
@@ -223,6 +252,9 @@ export default function SettingsNavigation(props) {
         sx={{ opacity: 0.4, textAlign: "center", mb: 1, fontSize: "0.8em" }}
       >
         v{package_json.version}
+      </Typography>
+      <Typography component="div" sx={{ px: 2, pb: 2 }}>
+        <LegalNotices intro="Privacy and legal documents:" />
       </Typography>
     </div>
   );

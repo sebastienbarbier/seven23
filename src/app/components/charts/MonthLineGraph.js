@@ -9,6 +9,7 @@ import { useSelector } from "react-redux";
 import { useD3 } from "../../hooks/useD3";
 
 import { amountWithCurrencyToString } from "../../utils/currency";
+import { escapeHtml } from "../../utils/escapeHtml";
 
 const ANIMATION_DURATION = 4000;
 const MARGIN = { top: 0, right: 10, bottom: 20, left: 10 };
@@ -446,13 +447,15 @@ export default function MonthLineGraph({ values, isLoading = false, color }) {
             `;
             values.forEach((_line, index) => {
               html_raw += `
-              <span style="width: 8px; height: 2px; display: block; background: ${
+              <span style="width: 8px; height: 2px; display: block; background: ${escapeHtml(
                 _line.color
-              }; border-radius: 4px; align-self: center;"></span>
-              <span>${_line.label}</span>
-              <span style="text-align: right; font-variant-numeric: tabular-nums;">${amountWithCurrencyToString(
-                _line?.values[position]?.value || 0,
-                selectedCurrency
+              )}; border-radius: 4px; align-self: center;"></span>
+              <span>${escapeHtml(_line.label)}</span>
+              <span style="text-align: right; font-variant-numeric: tabular-nums;">${escapeHtml(
+                amountWithCurrencyToString(
+                  _line?.values[position]?.value || 0,
+                  selectedCurrency
+                )
               )}</span>
               `;
             });

@@ -1,11 +1,22 @@
 .welcome_wrapper {
-	display: flex;
-	flex-direction: column-reverse;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
   height: 100%;
+  overflow: auto;
 
-	margin-top: env(safe-area-inset-top);
+  margin-top: env(safe-area-inset-top);
   padding-bottom: calc(env(safe-area-inset-top) + env(safe-area-inset-bottom));
 
+  // Auto margins center the welcome text and leave the documents at the bottom.
+  & > :first-child {
+    margin-top: auto;
+    margin-bottom: auto;
+  }
+
+  .welcome_legal {
+    flex-shrink: 0;
+    padding-top: 24px;
+    padding-bottom: 20px;
+  }
 }

@@ -7,6 +7,7 @@ import {
   ACCOUNTS_UPDATE_REQUEST,
   RESET,
   TRANSACTIONS_READ_REQUEST,
+  USER_LOGOUT,
 } from "../constants";
 
 const initialState = null;
@@ -60,6 +61,7 @@ function account(state = initialState, action) {
         youngest: action.youngest,
         oldest: action.oldest,
       });
+    case USER_LOGOUT:
     case RESET:
       return initialState;
     default:

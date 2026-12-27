@@ -27,8 +27,4 @@
 import "./commands/setLocalAccount";
 import "./commands/createTransaction";
 import "./commands/createCategory";
-import "./commands/createUserWithApi";
-import "./commands/login";
-import "./commands/logout";
-import "./commands/deleteUserWithApi";
 import "./commands/verifyUserButtonCurrencyHas";

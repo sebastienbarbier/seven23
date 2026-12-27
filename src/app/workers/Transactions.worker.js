@@ -10,6 +10,9 @@ import {
 } from "../constants";
 
 import axios from "axios";
+import { installWorkerAuth } from "../api/workerAuth";
+
+installWorkerAuth();
 import encryption from "../encryption";
 import storage from "../storage";
 
@@ -359,7 +362,7 @@ onmessage = function (event) {
         url: joinServerUrl(url, "/api/v1/debitscredits"),
         method: "get",
         headers: {
-          Authorization: "Token " + token,
+          Authorization: "Bearer " + token,
         },
       })
         .then(function (response) {
@@ -409,7 +412,7 @@ onmessage = function (event) {
                         url: joinServerUrl(url, "/api/v1/debitscredits"),
                         method: "PATCH",
                         headers: {
-                          Authorization: "Token " + token,
+                          Authorization: "Bearer " + token,
                         },
                         data: transactions,
                       })

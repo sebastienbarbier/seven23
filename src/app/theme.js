@@ -30,6 +30,37 @@ const useTheme = () => {
             },
           },
         },
+        // Dark mode uses deep section colors (blueGrey 800 in settings) for bars
+        // and filled buttons. As text on dark paper they are close to invisible,
+        // so text buttons and focused fields use the light shade of that color.
+        ...(theme === "dark" && {
+          MuiButton: {
+            styleOverrides: {
+              root: ({ ownerState, theme }) =>
+                ownerState.color === "primary" &&
+                ownerState.variant !== "contained" && {
+                  color: theme.palette.primary[200],
+                  borderColor: theme.palette.primary[200],
+                },
+            },
+          },
+          MuiFormLabel: {
+            styleOverrides: {
+              root: ({ theme }) => ({
+                "&.Mui-focused:not(.Mui-error)": {
+                  color: theme.palette.primary[200],
+                },
+              }),
+            },
+          },
+          MuiCheckbox: {
+            styleOverrides: {
+              root: ({ theme }) => ({
+                "&.Mui-checked": { color: theme.palette.primary[200] },
+              }),
+            },
+          },
+        }),
         // Safari/iOS WebKit bug: outlined label notch fails to expand (especially
         // in flex/Stack layouts), so the floating label overlaps the border.
         // Upstream: https://github.com/mui/material-ui/issues/46891

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
+import { escapeHtml } from "../../utils/escapeHtml";
 import "./Amount.scss";
 
 function Amount(props) {
@@ -69,9 +70,9 @@ function Amount(props) {
 
     // Add currency sign before of after
     if (currency.after_amount) {
-      string = `${string}&nbsp;<span class="sign after">${currency.sign}</span>`;
+      string = `${string}&nbsp;<span class="sign after">${escapeHtml(currency.sign)}</span>`;
     } else {
-      string = `<span class="sign">${currency.sign}</span>&nbsp;${string}`;
+      string = `<span class="sign">${escapeHtml(currency.sign)}</span>&nbsp;${string}`;
     }
 
     // Add not accurate caractere (≈)

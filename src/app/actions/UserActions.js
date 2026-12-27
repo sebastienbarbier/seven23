@@ -1,5 +1,4 @@
 import axios from "axios";
-import md5 from "blueimp-md5";
 import encryption from "../encryption";
 
 import AppActions from "./AppActions";
@@ -9,15 +8,33 @@ import TransactionActions from "./TransactionActions";
 
 // Login stuff
 import storage from "../storage";
+import { persistor } from "../store";
+import { accountDeleteFailure, classifyDeleteError } from "../shell/errors";
+import { signOutInOrder } from "../shell/signOut";
+import { userProfilePatch } from "../shell/profilePatch";
+import { isAllowedServerUrl } from "../shell/urlPolicy";
+import {
+  loadSession,
+  publishColorScheme,
+  requestShellLogout,
+} from "../shell/session";
+import { joinServerUrl } from "../utils/url";
+import {
+  clearDeviceKey,
+  deviceVaultId,
+  loadDeviceKey,
+  readSessionCipher,
+} from "../vault/device";
 import AccountsActions from "./AccountsActions";
 import ServerActions from "./ServerActions";
 
 import {
+  SHELL_SESSION,
+  SHELL_SIGNED_OUT,
   SNACKBAR,
   UPDATE_ENCRYPTION,
   USER_CHANGE_THEME,
   USER_FETCH_PROFILE,
-  USER_FETCH_TOKEN,
   USER_LOGIN,
   USER_LOGOUT,
   USER_LOGOUT_LOADING,
@@ -25,78 +42,111 @@ import {
   USER_UPDATE_REQUEST,
 } from "../constants";
 
+function normalizeUser(data) {
+  const source = data || {};
+  const nested =
+    source.profile && typeof source.profile === "object" ? source.profile : {};
+  const social = source.social_networks || nested.social_networks;
+  return Object.assign({}, source, {
+    username: source.username || source.email || "",
+    first_name: source.first_name || source.name || "",
+    email: source.email || "",
+    profile: Object.assign({}, nested, {
+      avatar: source.avatar || nested.avatar || "NONE",
+      auto_sync: source.auto_sync != null ? source.auto_sync : nested.auto_sync,
+      key_verified:
+        source.key_verified != null ? source.key_verified : nested.key_verified,
+      social_networks: social,
+    }),
+  });
+}
+
 var UserActions = {
-  setTheme: (theme = "light") => {
-    if (theme !== "light" && theme !== "dark") {
-      throw new Error("wrong args to UserActions.setTheme", theme);
-    }
-    return {
-      type: USER_CHANGE_THEME,
-      theme: theme,
+  restoreSession: () => {
+    return (dispatch, getState) => {
+      return loadSession().then((session) => {
+        if (!session || !session.token) {
+          if (getState().server.isLogged) {
+            dispatch({ type: SHELL_SIGNED_OUT });
+          }
+          dispatch({ type: SHELL_SESSION, token: null });
+          return null;
+        }
+        const userId = deviceVaultId(session.user) || "device";
+        const cipher = readSessionCipher(userId) || "";
+        return loadDeviceKey(userId)
+          .catch(() => null)
+          .then((deviceKey) => {
+            if (deviceKey) {
+              encryption.restore(deviceKey);
+            }
+            dispatch({
+              type: SHELL_SESSION,
+              token: session.token,
+              shellUser: session.user,
+              isStaff: session.isStaff,
+              isCompanyOwner: session.isCompanyOwner,
+              cipher,
+            });
+            if (cipher) {
+              dispatch({ type: UPDATE_ENCRYPTION, cipher });
+            }
+            return session;
+          });
+      });
     };
   },
 
-  fetchToken: (username, password, recovering = false) => {
-    return (dispatch, getState) => {
-      return axios({
-        url: "/api/api-token-auth",
-        method: "POST",
-        data: {
-          username: username,
-          password: password,
-        },
-      })
-        .then((json) => {
-          const { token } = json.data;
-          const cipher = md5(password);
-
-          if (!recovering) {
-            encryption.key(cipher);
-            dispatch({
-              type: USER_FETCH_TOKEN,
-              token,
-              cipher,
-            });
-          }
-          return Promise.resolve(token);
-        })
-        .catch((exception) => {
-          return Promise.reject(exception);
-        });
+  setTheme: (theme = "light", options = {}) => {
+    if (theme !== "light" && theme !== "dark") {
+      throw new Error("wrong args to UserActions.setTheme");
+    }
+    return (dispatch) => {
+      dispatch({
+        type: USER_CHANGE_THEME,
+        theme: theme,
+      });
+      if (!options.fromShell) {
+        publishColorScheme(theme);
+      }
     };
+  },
+
+  fetchToken: () => {
+    return () => Promise.reject(new Error("Password sign-in was removed."));
   },
 
   fetchProfile: (token) => {
     return (dispatch, getState) => {
       token = token || getState().user.token;
 
-      encryption.key(getState().user.cipher);
+      if (getState().user.cipher) {
+        encryption.key(getState().user.cipher);
+      }
       return axios({
-        url: "/api/v1/rest-auth/user/",
+        url: "/api/v1/user/",
         method: "get",
         headers: {
-          Authorization: "Token " + token,
+          Authorization: "Bearer " + token,
         },
       })
         .then((response) => {
+          const profile = normalizeUser(response.data);
           let promise = Promise.resolve();
           try {
-            if (
-              response.data.profile &&
-              response.data.profile.social_networks
-            ) {
-              promise = encryption.decrypt(
-                response.data.profile.social_networks
-              );
+            const encrypted =
+              profile.profile && profile.profile.social_networks;
+            if (typeof encrypted === "string" && encrypted) {
+              promise = encryption.decrypt(encrypted);
             }
             return promise
               .then((social_networks) => {
                 dispatch({
                   type: USER_FETCH_PROFILE,
-                  profile: response.data,
+                  profile,
                   social_networks,
                 });
-                return Promise.resolve(response.data);
+                return Promise.resolve(profile);
               })
               .catch((exception) => {
                 return Promise.reject(exception);
@@ -130,22 +180,34 @@ var UserActions = {
           dispatch({ type: USER_LOGOUT_LOADING });
 
           encryption.reset();
-
+          const userId = deviceVaultId(getState().user.shellUser);
           const { account, accounts } = getState();
-          const remote_accounts = getState().accounts.remote.map((c) => c.id);
-          Promise.all([
-            CategoryActions.flush(remote_accounts),
-            TransactionActions.flush(remote_accounts),
-            ChangeActions.flush(remote_accounts),
-          ]).then((res) => {
-            dispatch({ type: USER_LOGOUT });
-            // If account is not local, we switch to a local.
-            // AccountsActions.switchAccount() will set account to null
-            if (!account.isLocal) {
-              dispatch(AccountsActions.switchAccount(accounts.local[0], force));
-            }
-            resolve();
-          });
+          const remote_accounts = (accounts.remote || []).map((c) => c.id);
+          const stayOn =
+            account && account.isLocal ? account : (accounts.local || [])[0];
+          signOutInOrder({
+            clear: () =>
+              Promise.all([
+                clearDeviceKey(userId).catch(() => {}),
+                CategoryActions.flush(remote_accounts),
+                TransactionActions.flush(remote_accounts),
+                ChangeActions.flush(remote_accounts),
+              ]),
+            commit: () => {
+              dispatch({ type: USER_LOGOUT });
+              if (stayOn) {
+                dispatch(AccountsActions.switchAccount(stayOn, force)).catch(
+                  console.error
+                );
+              }
+            },
+            goHome: () => {
+              dispatch(AppActions.navigate("/"));
+              window.location.hash = "#/";
+            },
+            save: () => persistor.flush(),
+            leave: requestShellLogout,
+          }).then(resolve);
         }
       });
     };
@@ -166,10 +228,10 @@ var UserActions = {
       })
         .then((response) => {
           return axios({
-            url: "/api/v1/rest-auth/user/",
+            url: "/api/v1/user/",
             method: "PATCH",
             headers: {
-              Authorization: "Token " + response.data.key,
+              Authorization: "Bearer " + response.data.key,
             },
             data: {
               first_name: first_name,
@@ -186,46 +248,101 @@ var UserActions = {
     return (dispatch, getState) => {
       return new Promise((resolve, reject) => {
         axios({
-          url: "/api/v1/rest-auth/user/",
+          url: "/api/v1/user/",
           method: "PATCH",
           headers: {
-            Authorization: "Token " + getState().user.token,
+            Authorization: "Bearer " + getState().user.token,
           },
-          data: user,
+          data: userProfilePatch(user),
         })
           .then((json) => {
+            const profile = normalizeUser(
+              Object.assign({}, getState().user.profile, json.data)
+            );
             dispatch({
               type: USER_UPDATE_REQUEST,
-              profile: json.data,
+              profile,
             });
+            const identity =
+              getState().server.shellui &&
+              getState().server.shellui.identity_url;
+            if (user.first_name && identity && getState().user.token) {
+              return axios({
+                url: joinServerUrl(identity, "/api/v1/user"),
+                method: "PATCH",
+                headers: {
+                  Authorization: "Bearer " + getState().user.token,
+                },
+                data: { name: user.first_name },
+              })
+                .catch(() => {})
+                .then(() => resolve());
+            }
             resolve();
           })
           .catch((exception) => {
             console.error(exception);
-            reject(exception.response.data);
+            reject(exception.response ? exception.response.data : exception);
           });
       });
     };
   },
 
-  delete: (password) => {
+  delete: () => {
     return (dispatch, getState) => {
-      if (getState().user.cipher === md5(password)) {
-        return axios({
-          url: "/api/v1/user/delete",
-          method: "DELETE",
-          headers: {
-            Authorization: "Token " + getState().user.token,
-          },
-          data: {
-            password,
-          },
-        });
-      } else {
+      const state = getState();
+      if (!state.user.cipher && !encryption._key) {
         return Promise.reject({
-          password: "Password incorrect",
+          unlock: "Unlock this device before deleting the account.",
         });
       }
+      const token = state.user.token;
+      const headers = { Authorization: "Bearer " + token };
+      return axios({
+        url: "/api/v1/user/delete",
+        method: "DELETE",
+        headers,
+      })
+        .catch((error) => Promise.reject(accountDeleteFailure(error)))
+        .then(() => {
+          const identity =
+            state.server.shellui && state.server.shellui.identity_url;
+          if (!identity || !isAllowedServerUrl(identity)) {
+            return {
+              identityDeleted: false,
+              dataDeleted: true,
+            };
+          }
+          return axios({
+            url: joinServerUrl(identity, "/api/v1/user"),
+            method: "DELETE",
+            headers,
+            data: { confirm: true },
+          })
+            .then(() => ({ identityDeleted: true }))
+            .catch((error) => {
+              const kind = classifyDeleteError(error);
+              if (kind === "owner") {
+                return Promise.reject({
+                  dataDeleted: true,
+                  owner:
+                    "Your Seven23 data was deleted. Shellui refused to delete the identity because you are the last owner of the company. Make another member an owner, then try again.",
+                });
+              }
+              if (kind === "reauth") {
+                return Promise.reject({
+                  dataDeleted: true,
+                  reauth:
+                    "Your Seven23 data was deleted. Sign in again so Shellui can delete the identity account. It only allows that for a few minutes after sign-in.",
+                });
+              }
+              return Promise.reject({
+                dataDeleted: true,
+                detail:
+                  "Your Seven23 data was deleted. The Shellui account could not be deleted yet. Try again after signing in.",
+              });
+            });
+        });
     };
   },
 
@@ -235,7 +352,7 @@ var UserActions = {
         url: "/api/v1/users/email",
         method: "POST",
         headers: {
-          Authorization: "Token " + getState().user.token,
+          Authorization: "Bearer " + getState().user.token,
         },
         data: {
           email: data.email,
@@ -253,56 +370,11 @@ var UserActions = {
     };
   },
 
-  changePassword: (data) => {
-    return (dispatch, getState) => {
-      return new Promise((resolve, reject) => {
-        if (getState().sync.counter > 0) {
-          dispatch({
-            type: SNACKBAR,
-            snackbar: {
-              message:
-                "Password update failed because of unsynced modification. Sync then try again.",
-            },
-          });
-          resolve();
-        } else {
-          axios({
-            url: "/api/v1/rest-auth/password/change/",
-            method: "POST",
-            headers: {
-              Authorization: "Token " + getState().user.token,
-            },
-            data: data,
-          })
-            .then((response) => {
-              // Update user cipher
-              const cipher = md5(data.new_password1);
-              const old_cipher = getState().user.cipher;
-
-              const { token } = getState().user;
-              encryption.key(cipher);
-              dispatch({
-                type: UPDATE_ENCRYPTION,
-                cipher,
-              });
-
-              dispatch(
-                UserActions.updateServerEncryption(token, cipher, old_cipher)
-              )
-                .then((_) => {
-                  resolve();
-                })
-                .catch((_) => {
-                  reject();
-                });
-            })
-            .catch((error) => {
-              console.error(error);
-              reject(error.response.data);
-            });
-        }
-      });
-    };
+  changePassword: () => {
+    return () =>
+      Promise.reject(
+        new Error("Password changes were removed. Use the vault passphrase.")
+      );
   },
 
   revokeToken: () => {
@@ -322,7 +394,7 @@ var UserActions = {
             url: "/api/v1/users/token",
             method: "DELETE",
             headers: {
-              Authorization: "Token " + getState().user.token,
+              Authorization: "Bearer " + getState().user.token,
             },
           })
             .then((response) => {
@@ -363,10 +435,10 @@ var UserActions = {
         ChangeActions.updateServerEncryption(url, token, newCipher, oldCipher),
         new Promise((resolve, reject) => {
           axios({
-            url: "/api/v1/rest-auth/user/",
+            url: "/api/v1/user/",
             method: "get",
             headers: {
-              Authorization: "Token " + token,
+              Authorization: "Bearer " + token,
             },
           })
             .then(function (response) {
@@ -393,10 +465,10 @@ var UserActions = {
                   })
                   .then((encrypted_json) => {
                     return axios({
-                      url: "/api/v1/rest-auth/user/",
+                      url: "/api/v1/user/",
                       method: "PATCH",
                       headers: {
-                        Authorization: "Token " + getState().user.token,
+                        Authorization: "Bearer " + getState().user.token,
                       },
                       data: { profile: { social_networks: encrypted_json } },
                     });
@@ -431,7 +503,7 @@ var UserActions = {
               .connectIndexedDB()
               .then(() => {
                 const user = getState().user;
-                if (user.token && user.cipher) {
+                if (user.token && (user.cipher || encryption.snapshot())) {
                   dispatch(UserActions.fetchProfile())
                     .then((profile) => {
                       if (profile) {
@@ -439,7 +511,11 @@ var UserActions = {
                           .then((accounts) => {
                             // If after init user has no account, we redirect ot create one.
                             dispatch(ServerActions.sync(true))
-                              .then(() => {
+                              .then((result) => {
+                                if (result === false) {
+                                  reject(new Error("The first sync failed."));
+                                  return;
+                                }
                                 dispatch({
                                   type: USER_LOGIN,
                                 });
@@ -610,21 +686,17 @@ var UserActions = {
     return (dispatch, getState) => {
       return new Promise((resolve, reject) => {
         axios({
-          url: "/api/v1/rest-auth/user/",
+          url: "/api/v1/user/",
           method: "PATCH",
           headers: {
-            Authorization: "Token " + getState().user.token,
+            Authorization: "Bearer " + getState().user.token,
           },
-          data: {
-            profile: {
-              key_verified: isBackedUp,
-            },
-          },
+          data: userProfilePatch({ key_verified: isBackedUp }),
         })
           .then((json) => {
             dispatch({
               type: USER_UPDATE_REQUEST,
-              profile: json.data,
+              profile: normalizeUser(json.data),
             });
             resolve();
           })

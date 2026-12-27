@@ -7,6 +7,7 @@ import {
   // Update UI during login status
   UPDATE_ENCRYPTION,
   USER_FETCH_PROFILE,
+  SHELL_SESSION,
   USER_FETCH_TOKEN,
   USER_LOGOUT,
   USER_UPDATE_NETWORK,
@@ -19,10 +20,32 @@ const initialState = {
   lastCurrencyUsed: null,
   socialNetworks: {},
   profile: null,
+  shellAuthenticated: false,
+  shellUser: null,
+  isStaff: false,
+  isCompanyOwner: false,
 };
 
 function user(state = initialState, action) {
   switch (action.type) {
+    case SHELL_SESSION:
+      if (!action.token) {
+        return Object.assign({}, state, {
+          token: null,
+          shellAuthenticated: false,
+          shellUser: null,
+          isStaff: false,
+          isCompanyOwner: false,
+        });
+      }
+      return Object.assign({}, state, {
+        token: action.token,
+        shellAuthenticated: true,
+        shellUser: action.shellUser || null,
+        isStaff: Boolean(action.isStaff),
+        isCompanyOwner: Boolean(action.isCompanyOwner),
+        cipher: action.cipher || state.cipher,
+      });
     case USER_FETCH_TOKEN:
       return Object.assign({}, state, {
         token: action.token,

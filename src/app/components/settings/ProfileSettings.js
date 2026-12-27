@@ -8,6 +8,7 @@ import AppActions from "../../actions/AppActions";
 
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
+import ListItemButton from "@mui/material/ListItemButton";
 import ListItemText from "@mui/material/ListItemText";
 
 import Divider from "@mui/material/Divider";
@@ -17,52 +18,16 @@ import KeyboardArrowRight from "@mui/icons-material/KeyboardArrowRight";
 
 import AvatarForm from "../settings/profile/AvatarForm";
 import DeleteUserForm from "../settings/profile/DeleteUserForm";
-import EmailForm from "../settings/profile/EmailForm";
 import FirstNameForm from "../settings/profile/FirstNameForm";
-import PasswordForm from "../settings/profile/PasswordForm";
-import UserNameForm from "../settings/profile/UserNameForm";
 
 export default function ProfileSettings(props) {
   const profile = useSelector((state) => state.user.profile);
   const dispatch = useDispatch();
 
-  const _editUserName = () => {
-    dispatch(
-      AppActions.openModal(
-        <UserNameForm
-          onSubmit={() => dispatch(AppActions.closeModal())}
-          onClose={() => dispatch(AppActions.closeModal())}
-        />
-      )
-    );
-  };
-
-  const _editPassword = () => {
-    dispatch(
-      AppActions.openModal(
-        <PasswordForm
-          onSubmit={() => dispatch(AppActions.closeModal())}
-          onClose={() => dispatch(AppActions.closeModal())}
-        />
-      )
-    );
-  };
-
   const _editFirstName = () => {
     dispatch(
       AppActions.openModal(
         <FirstNameForm
-          onSubmit={() => dispatch(AppActions.closeModal())}
-          onClose={() => dispatch(AppActions.closeModal())}
-        />
-      )
-    );
-  };
-
-  const _editMail = () => {
-    dispatch(
-      AppActions.openModal(
-        <EmailForm
           onSubmit={() => dispatch(AppActions.closeModal())}
           onClose={() => dispatch(AppActions.closeModal())}
         />
@@ -103,19 +68,14 @@ export default function ProfileSettings(props) {
     <>
       {profile && (
         <List className="wrapperMobile">
-          <ListItem button onClick={_editUserName}>
-            <ListItemText primary="Username" secondary={profile.username} />
+          <ListItemButton onClick={_editFirstName}>
+            <ListItemText primary="First name" secondary={profile.first_name} />
             <KeyboardArrowRight />
-          </ListItem>
-          <ListItem button onClick={_editFirstName}>
-            <ListItemText primary="Firstname" secondary={profile.first_name} />
-            <KeyboardArrowRight />
-          </ListItem>
-          <ListItem button onClick={_editMail}>
+          </ListItemButton>
+          <ListItem>
             <ListItemText primary="Email" secondary={profile.email} />
-            <KeyboardArrowRight />
           </ListItem>
-          <ListItem button onClick={_editAvatar}>
+          <ListItemButton onClick={_editAvatar}>
             <ListItemText
               primary="Avatar"
               secondary={
@@ -125,23 +85,16 @@ export default function ProfileSettings(props) {
               }
             />
             <KeyboardArrowRight />
-          </ListItem>
+          </ListItemButton>
           <Divider />
-          <ListItem button onClick={_editPassword}>
-            <ListItemText
-              primary="Change password"
-              secondary="Do not neglect security"
-            />
-            <KeyboardArrowRight />
-          </ListItem>
-          <ListItem button onClick={_deleteUser}>
+          <ListItemButton onClick={_deleteUser}>
             <ListItemText
               primary="Delete my user account"
               secondary="Permanently delete all data from this server"
               primaryTypographyProps={{ color: "error" }}
             />
             <DeleteForever color="error" />
-          </ListItem>
+          </ListItemButton>
         </List>
       )}
     </>

@@ -38,10 +38,12 @@ export default function FirstNameForm({ onSubmit, onClose }) {
         setLoading(false);
       })
       .catch((error) => {
-        if (error && error["first_name"]) {
-          setError(error);
-          setLoading(false);
-        }
+        setLoading(false);
+        setError(
+          error && error["first_name"]
+            ? error
+            : { first_name: "Your name could not be saved. Try again." }
+        );
       });
   };
 
@@ -86,7 +88,8 @@ export default function FirstNameForm({ onSubmit, onClose }) {
               variant="contained"
               color="primary"
               disableElevation
-              onclick={save}
+              disabled={loading}
+              onClick={save}
               style={{ marginLeft: "8px" }}
             >
               Submit

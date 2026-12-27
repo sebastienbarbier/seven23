@@ -7,7 +7,9 @@ import {
   SERVER_CONNECT_FAIL,
   SERVER_INIT,
   SERVER_LAST_EDITED,
+  SHELL_SIGNED_OUT,
   SERVER_REMOVE,
+  SERVER_SELECT,
   SERVER_SYNCED,
   USER_LOGIN,
   USER_LOGOUT,
@@ -88,6 +90,20 @@ function server(state = initialState, action) {
         ],
       });
     }
+    case SERVER_SELECT:
+      return Object.assign({}, state, {
+        name: generateName(action.url),
+        url: action.url,
+        shellui: null,
+        isOfficial: null,
+        isConnected: false,
+        servers: state.servers.some((s) => s.url == action.url)
+          ? state.servers
+          : [
+              ...state.servers,
+              { name: generateName(action.url), url: action.url },
+            ],
+      });
     case SERVER_REMOVE: {
       const needToSwitch = state.url == action.url;
       return Object.assign({}, state, {
@@ -121,6 +137,10 @@ function server(state = initialState, action) {
         last_edited_tmp,
       });
     }
+    case SHELL_SIGNED_OUT:
+      return Object.assign({}, state, {
+        isLogged: false,
+      });
     case USER_LOGOUT:
       return Object.assign({}, state, {
         isLogged: false,

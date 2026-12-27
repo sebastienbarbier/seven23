@@ -1,54 +1,54 @@
-/**
- * In this file, we create a React component
- * which incorporates components provided by Material-UI.
- */
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import Alert from "@mui/material/Alert";
+import Container from "@mui/material/Container";
 import TextField from "@mui/material/TextField";
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 
 import UserActions from "../../../actions/UserActions";
-
-import Container from "@mui/material/Container";
+import { requestShellLogin } from "../../../shell/session";
+import { clearDeviceVault, deviceVaultId } from "../../../vault/device";
 import ModalLayoutComponent from "../../layout/ModalLayoutComponent";
 
 export default function DeleteUserForm({ onSubmit, onClose }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const profile = useSelector((state) => state.user.profile);
-  const [password, setPwd] = useState("");
+  const shellUser = useSelector((state) => state.user.shellUser);
+  const [confirm, setConfirm] = useState("");
   const [error, setError] = useState({});
   const [loading, setLoading] = useState(false);
 
-  const setPassword = (event) => {
-    setPwd(event.target.value);
-  };
-
-  const deleteUserAccount = (e) => {
-    if (e) {
-      e.preventDefault();
+  const deleteUserAccount = (event) => {
+    if (event) {
+      event.preventDefault();
     }
-
+    if (confirm !== "DELETE") {
+      setError({ confirm: "Type DELETE to confirm." });
+      return;
+    }
     setError({});
     setLoading(true);
-    dispatch(UserActions.delete(password))
+    dispatch(UserActions.delete())
       .then(() => {
-        dispatch(UserActions.logout()).then(() => {
-          setLoading(false);
-          onSubmit();
-          navigate("/");
-        });
+        clearDeviceVault(deviceVaultId(shellUser));
+        return dispatch(UserActions.logout(true));
       })
-      .catch((error) => {
-        if (error && error["password"]) {
-          setError(error);
-          setPwd("");
-          setLoading(false);
-        } else {
-          setLoading(false);
+      .then(() => {
+        setLoading(false);
+        onSubmit();
+        navigate("/");
+      })
+      .catch((exception) => {
+        const failure = exception || { detail: "Deletion failed." };
+        if (failure.dataDeleted) {
+          clearDeviceVault(deviceVaultId(shellUser));
+          dispatch(UserActions.logout(true));
         }
+        setLoading(false);
+        setError(failure);
       });
   };
 
@@ -57,59 +57,68 @@ export default function DeleteUserForm({ onSubmit, onClose }) {
       title={"Delete my user account"}
       isLoading={loading}
       content={
-        <>
-          <Container>
-            <form onSubmit={deleteUserAccount}>
-              <div className="form">
-                <p>
-                  Deleting your user account{" "}
-                  <strong>{profile && profile.username}</strong> will{" "}
-                  <strong>permanently</strong> erase all data from our server.
-                  You will not be able to recover them, this action being{" "}
-                  <strong>irreversible</strong>.
-                </p>
-
-                <p>Your password is required to confirm this action.</p>
-                <TextField
-                  label="Confirm your password"
-                  type="password"
-                  onChange={setPassword}
-                  value={password}
-                  style={{ width: "100%" }}
-                  error={Boolean(error.password)}
-                  helperText={error.password}
-                  disabled={loading}
-                  margin="normal"
-                />
-              </div>
-            </form>
-          </Container>
-        </>
+        <Container>
+          <form onSubmit={deleteUserAccount}>
+            <div className="form">
+              <p>
+                This permanently deletes your Seven23 data on this server and
+                your Shellui account
+                {profile && profile.email ? (
+                  <>
+                    {" "}
+                    for <strong>{profile.email}</strong>
+                  </>
+                ) : null}
+                . This cannot be undone.
+              </p>
+              {error.owner && <Alert severity="error">{error.owner}</Alert>}
+              {error.reauth && (
+                <Alert
+                  severity="warning"
+                  action={
+                    <Button
+                      color="inherit"
+                      size="small"
+                      onClick={() => requestShellLogin()}
+                    >
+                      Sign in again
+                    </Button>
+                  }
+                >
+                  {error.reauth}
+                </Alert>
+              )}
+              {error.detail && (
+                <Alert severity="error">{String(error.detail)}</Alert>
+              )}
+              <TextField
+                label="Type DELETE to confirm"
+                onChange={(event) => setConfirm(event.target.value)}
+                value={confirm}
+                fullWidth
+                error={Boolean(error.confirm)}
+                helperText={error.confirm}
+                margin="normal"
+              />
+            </div>
+          </form>
+        </Container>
       }
       footer={
-        <>
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "space-between",
-              flexDirection: "row",
-              width: "100%",
-            }}
-          >
-            <Button color="inherit" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button
-              variant="contained"
-              color="primary"
-              disableElevation
-              onClick={deleteUserAccount}
-              style={{ marginLeft: "8px" }}
-            >
-              Delete permanently
-            </Button>
-          </Box>
-        </>
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            width: "100%",
+          }}
+        >
+          <Button color="inherit" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button color="error" variant="contained" onClick={deleteUserAccount}>
+            Delete account
+          </Button>
+        </Box>
       }
     />
   );

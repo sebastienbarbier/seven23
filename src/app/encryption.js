@@ -34,8 +34,17 @@ const ERROR_NO_KEY =
 
 const instance = {
   _key: null,
+  snapshot: () => instance._key,
+  restore: (key) => {
+    instance._key = key || null;
+  },
   key: (key) => {
-    /* key function take a key and generate crypto key stored in instance._key */
+    /* key function take a key and generate crypto key stored in instance._key.
+    A CryptoKey, like the one saved on an unlocked device, is used as is. */
+    if (key && typeof key === "object") {
+      instance._key = key;
+      return Promise.resolve();
+    }
     return new Promise((resolve, reject) => {
       crypto.subtle
         .digest({ name: "SHA-256" }, arrayFromString(key))
@@ -49,8 +58,8 @@ const instance = {
               alg: "A256KW",
             },
             { name: "AES-KW" },
-            true, // extractable
-            ["wrapKey", "unwrapKey"] // usages
+            false,
+            ["wrapKey", "unwrapKey"]
           );
         })
         .then((cryptoKey) => {

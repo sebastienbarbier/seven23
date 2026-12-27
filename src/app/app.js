@@ -8,8 +8,14 @@ import { StyledEngineProvider } from "@mui/material/styles";
 import { LocalizationProvider } from "@mui/x-date-pickers";
 import { AdapterMoment } from "@mui/x-date-pickers/AdapterMoment";
 
+import axios from "axios";
+
+import ServerActions from "./actions/ServerActions";
 import { Main } from "./main";
+import { installMainAuth } from "./shell/session";
 import { persistor, store } from "./store";
+
+installMainAuth(axios);
 
 // Inject SCSS, @import other dependancies
 import "../www/styles/index.scss";
@@ -22,6 +28,19 @@ if (process.env.SENTRY_DSN && process.env.BUILD_DATE != undefined) {
   Sentry.init({
     dsn: process.env.SENTRY_DSN,
     release: `seven23@${VERSION}-build.${process.env.GIT_COMMIT}`,
+    beforeSend(event) {
+      if (event.request) {
+        delete event.request.headers;
+        delete event.request.data;
+        delete event.request.cookies;
+      }
+      if (event.breadcrumbs) {
+        event.breadcrumbs = event.breadcrumbs.filter(
+          (crumb) => crumb.category !== "console"
+        );
+      }
+      return event;
+    },
   });
 }
 
@@ -84,7 +103,11 @@ window.onerror = function (err) {
 root.render(
   <React.StrictMode>
     <Provider store={store}>
-      <PersistGate loading={null} persistor={persistor}>
+      <PersistGate
+        loading={null}
+        persistor={persistor}
+        onBeforeLift={() => store.dispatch(ServerActions.followHost())}
+      >
         <StyledEngineProvider injectFirst>
           <LocalizationProvider dateAdapter={AdapterMoment}>
             <Main />
@@ -95,7 +118,6 @@ root.render(
   </React.StrictMode>
 );
 
-// expose store when run in Cypress
 if (window.Cypress) {
   window.appStore = store;
 }

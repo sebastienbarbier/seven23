@@ -1,5 +1,5 @@
 Cypress.Commands.add("createTransaction", (transaction) => {
-  cy.get('nav [href="/transactions"]').click();
+  cy.get('nav [href="#/transactions"]').click();
   cy.get(".MuiFab-root").click();
   cy.get("input#cy_transaction_name").type(transaction.label);
 
