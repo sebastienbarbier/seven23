@@ -1,6 +1,7 @@
 import { shellui } from "@shellui/sdk";
 
 import { publishServerUrl } from "./hostServer";
+import { isPartialSession, isSignedIn } from "./sessionMessage";
 import { appearanceWithColorScheme } from "./theme";
 
 let lastAppearance = null;
@@ -50,7 +51,7 @@ export function loadSession() {
       };
       const onMessage = (data) => {
         const settings = data && data.payload ? data.payload.settings : null;
-        if (settings) {
+        if (settings && !isPartialSession(settings)) {
           finish(settings);
         }
       };
@@ -71,7 +72,7 @@ export function loadSession() {
 }
 
 /**
- * Call `onToken` once, when the shell first sends a session token. The first
+ * Call `onToken` once, when the shell first sends a session with its user. The first
  * settings message can arrive before the shell has restored its session.
  */
 export function onFirstShellToken(onToken) {
@@ -84,7 +85,7 @@ export function onFirstShellToken(onToken) {
   };
   const onMessage = (data) => {
     const settings = data && data.payload ? data.payload.settings : null;
-    if (!stopped && settings && settings.accessToken) {
+    if (!stopped && isSignedIn(settings)) {
       stop();
       onToken();
     }
