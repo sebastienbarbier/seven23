@@ -45,6 +45,9 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 
 ### 🐛 Bug Fixes
 
+- Upgrading from Seven23 2.x keeps the encryption key of an open session until the data is converted, and uses it instead of asking for the old password. The first start of 3.0 used to erase it, which locked out anyone who forgot their password and never saved the key
+- Changes that were not synced yet are kept while signed out. Coming back to the app before signing in emptied the list of changes to send
+- `next.seven23.io` connects to `api.next.seven23.io` by default
 - On iPhone the Dashboard no longer sits below a second empty band at the top and bottom. The Shellui host was padding the iframe for the notch and home indicator, and Seven23 already does that inside the app
 - Amounts have their colors back in trends, transactions and balances, and no longer wrap between the sign, the value and the currency
 - Converting data from Seven23 2.x is all or nothing. The new key and the converted data are saved together, so a failure, a closed tab, or an unreadable item can no longer lock data with a lost key. Needs the matching `seven23_server` version

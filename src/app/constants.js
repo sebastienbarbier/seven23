@@ -1,6 +1,10 @@
 export const DB_NAME = "seven23";
 export const DB_VERSION = 15; // Cannot rollback after creation
-export const API_DEFAULT_URL = "https://api.seven23.io";
+// next.seven23.io publishes develop, which needs the develop API.
+export const API_DEFAULT_URL =
+  typeof location !== "undefined" && location.hostname === "next.seven23.io"
+    ? "https://api.next.seven23.io"
+    : "https://api.seven23.io";
 
 export const ATTACHMENT_DELETE_REQUEST = "ATTACHMENT_DELETE_REQUEST";
 export const UPDATE_ENCRYPTION = "UPDATE_ENCRYPTION";

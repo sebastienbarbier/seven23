@@ -5,6 +5,14 @@ import storage from "redux-persist/lib/storage"; // defaults to localStorage for
 import { thunk } from "redux-thunk";
 
 import rootReducer from "./reducers";
+import { keepLegacyKey } from "./vault/legacyKey";
+
+try {
+  keepLegacyKey(window.localStorage);
+} catch (exception) {
+  // Without storage there is no 2.x state to upgrade either.
+  console.error(exception);
+}
 
 const stripUserSecrets = createTransform(
   (inbound) => {

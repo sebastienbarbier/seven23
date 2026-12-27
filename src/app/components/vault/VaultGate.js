@@ -28,6 +28,7 @@ import {
   readRemoteData,
   UnreadableDataError,
 } from "../../vault/migration";
+import { readLegacyKey } from "../../vault/legacyKey";
 import { passkeyPrfAvailable } from "../../vault/passkey";
 
 function LogoutButton({ disabled }) {
@@ -303,13 +304,21 @@ function MigrateScreen({ onDone }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  // Key of a 2.x session that was still open in this browser.
+  const legacyKey = useRef(readLegacyKey(localStorage));
+
   const check = (event) => {
     event.preventDefault();
-    const candidate = pasted.trim() || (password && md5(password));
+    const candidate =
+      pasted.trim() || (password && md5(password)) || legacyKey.current;
     if (!candidate) {
       setError("Enter your old password or paste your saved encryption key.");
       return;
     }
+    tryKey(candidate);
+  };
+
+  const tryKey = (candidate) => {
     setError("");
     setBusy(true);
     // A full conversion in memory proves that every item can be read.
@@ -319,9 +328,22 @@ function MigrateScreen({ onDone }) {
         setOldCipher(candidate);
         setStage("show");
       })
-      .catch((exception) => setError(migrationMessage(exception)))
+      .catch((exception) => {
+        if (candidate === legacyKey.current && exception.wrongKey) {
+          // It belongs to another account. Ask, as without a saved key.
+          legacyKey.current = "";
+          return;
+        }
+        setError(migrationMessage(exception));
+      })
       .finally(() => setBusy(false));
   };
+
+  useEffect(() => {
+    if (legacyKey.current) {
+      tryKey(legacyKey.current);
+    }
+  }, []);
 
   const convert = () => {
     setError("");
