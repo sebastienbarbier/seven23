@@ -221,6 +221,25 @@ describe("createSessionKeeper", () => {
   });
 });
 
+describe("unreadable data", () => {
+  it("still refreshes with a token it cannot read", async () => {
+    const send = jest.fn().mockResolvedValue({
+      ...answer(200),
+      clone: () => ({ json: () => Promise.reject(new Error("html")) }),
+    });
+    const store = saved("damaged");
+    await keeper({ store, send }).fetch(TOKEN_URL, post("damaged"));
+    expect(await store.read()).toBe("damaged");
+  });
+
+  it("passes a request without a readable body on", async () => {
+    const send = jest.fn().mockResolvedValue(answer(400));
+    const { fetch } = keeper({ store: saved(), send });
+    const init = { method: "POST", body: "{" };
+    expect((await fetch(TOKEN_URL, init)).status).toBe(400);
+  });
+});
+
 describe("pauseUntilOnline", () => {
   it("stops waiting when the network is back", async () => {
     const target = new EventTarget();

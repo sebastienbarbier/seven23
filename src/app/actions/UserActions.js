@@ -10,6 +10,7 @@ import TransactionActions from "./TransactionActions";
 import storage from "../storage";
 import { persistor } from "../store";
 import { accountDeleteFailure, classifyDeleteError } from "../shell/errors";
+import { isOtherUser } from "../shell/signedOut";
 import { signOutInOrder } from "../shell/signOut";
 import { userProfilePatch } from "../shell/profilePatch";
 import { isAllowedServerUrl } from "../shell/urlPolicy";
@@ -29,6 +30,7 @@ import AccountsActions from "./AccountsActions";
 import ServerActions from "./ServerActions";
 
 import {
+  SHELL_OTHER_USER,
   SHELL_SESSION,
   SHELL_SIGNED_OUT,
   SNACKBAR,
@@ -61,6 +63,16 @@ function normalizeUser(data) {
   });
 }
 
+function clearSyncedData({ user, accounts }) {
+  const ids = (accounts.remote || []).map((account) => account.id);
+  return Promise.all([
+    clearDeviceKey(deviceVaultId(user.shellUser) || user.owner).catch(() => {}),
+    CategoryActions.flush(ids),
+    TransactionActions.flush(ids),
+    ChangeActions.flush(ids),
+  ]);
+}
+
 var UserActions = {
   restoreSession: () => {
     return (dispatch, getState) => {
@@ -72,7 +84,13 @@ var UserActions = {
           dispatch({ type: SHELL_SESSION, token: null });
           return null;
         }
-        const userId = deviceVaultId(session.user) || "device";
+        const { owner } = getState().user;
+        const newUser = deviceVaultId(session.user);
+        if (isOtherUser(owner, newUser, getState().accounts.remote)) {
+          dispatch({ type: SHELL_OTHER_USER, email: session.user.email });
+          return session;
+        }
+        const userId = newUser || "device";
         const cipher = readSessionCipher(userId) || "";
         return loadDeviceKey(userId)
           .catch(() => null)
@@ -180,19 +198,11 @@ var UserActions = {
           dispatch({ type: USER_LOGOUT_LOADING });
 
           encryption.reset();
-          const userId = deviceVaultId(getState().user.shellUser);
           const { account, accounts } = getState();
-          const remote_accounts = (accounts.remote || []).map((c) => c.id);
           const stayOn =
             account && account.isLocal ? account : (accounts.local || [])[0];
           signOutInOrder({
-            clear: () =>
-              Promise.all([
-                clearDeviceKey(userId).catch(() => {}),
-                CategoryActions.flush(remote_accounts),
-                TransactionActions.flush(remote_accounts),
-                ChangeActions.flush(remote_accounts),
-              ]),
+            clear: () => clearSyncedData(getState()),
             commit: () => {
               dispatch({ type: USER_LOGOUT });
               if (stayOn) {
@@ -210,6 +220,20 @@ var UserActions = {
           }).then(resolve);
         }
       });
+    };
+  },
+
+  /** Remove the previous user's synced data, then open the new session. */
+  replaceUser: () => {
+    return async (dispatch, getState) => {
+      encryption.reset();
+      const local = getState().accounts.local[0];
+      await clearSyncedData(getState());
+      dispatch({ type: USER_LOGOUT });
+      if (local) {
+        await dispatch(AccountsActions.switchAccount(local, true));
+      }
+      return dispatch(UserActions.restoreSession());
     };
   },
 
