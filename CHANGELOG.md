@@ -25,7 +25,7 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 
 ### ✨ Feature
 
-- On a computer, a button in the side bar switches between the light and dark themes. The new theme opens in a circle from the button, also from the settings
+- The menu of the avatar switches between the light and dark themes, on a computer and on a phone. The new theme opens in a circle from the click, also from the settings
 
 ### 🐛 Bug Fixes
 

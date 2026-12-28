@@ -172,23 +172,9 @@ aside.navigation {
 
     .userButton {
       display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
+      justify-content: center;
       padding-top: 24px;
       padding-bottom: 10px;
-    }
-
-    .themeButton {
-      width: 40px;
-      height: 40px;
-      color: white;
-      opacity: 0.8;
-
-      &:hover, &:focus-visible {
-        opacity: 1;
-        background: rgba(255, 255, 255, 0.16);
-      }
     }
   }
 

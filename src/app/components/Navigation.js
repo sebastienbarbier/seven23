@@ -26,7 +26,6 @@ import ListItemText from "@mui/material/ListItemText";
 import Popover from "@mui/material/Popover";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import ThemeButton from "./ThemeButton";
 import UserButton from "./settings/UserButton";
 
 import AppActions from "../actions/AppActions";
@@ -221,7 +220,6 @@ export default function Navigation(props) {
           </Link>
         </Stack>
         <div className="userButton">
-          <ThemeButton />
           <UserButton direction="left" />
         </div>
       </nav>

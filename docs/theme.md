@@ -1,6 +1,6 @@
 # Theme and colors
 
-Seven23 has a light and a dark theme. The app follows the Shellui appearance setting (light, dark, or system), and people can switch it with the button of the side bar on a computer, or in **Settings > Theme**.
+Seven23 has a light and a dark theme. The app follows the Shellui appearance setting (light, dark, or system), and people can switch it in the menu of the avatar, or in **Settings > Theme**.
 
 ## Files
 
