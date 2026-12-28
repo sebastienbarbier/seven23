@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog-emoji/master/CHANGELOG.md
 -->
 
+## [3.0.2] - 2026-12-28
+
+### 🐛 Bug Fixes
+
+- The app no longer freezes when coming back to a tab left in the background. The loading animation of the line chart kept running and piled up while the tab was hidden
+
 ## [3.0.1] - 2026-12-27
 
 ### 🛠 Improvements

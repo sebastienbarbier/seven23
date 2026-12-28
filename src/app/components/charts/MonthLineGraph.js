@@ -4,12 +4,13 @@
  */
 import * as d3 from "d3";
 import moment from "moment";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { useD3 } from "../../hooks/useD3";
 
 import { amountWithCurrencyToString } from "../../utils/currency";
 import { escapeHtml } from "../../utils/escapeHtml";
+import { createAnimationLoop } from "./animationLoop";
 
 const ANIMATION_DURATION = 4000;
 const MARGIN = { top: 0, right: 10, bottom: 20, left: 10 };
@@ -31,8 +32,10 @@ export default function MonthLineGraph({ values, isLoading = false, color }) {
   // Size width and height for SVG markup
   let width = null;
   let height = null;
-  // Store access to the timeOut for removal
-  const [animation, setAnimation] = useState(null);
+  // Loading animation, shared by every draw so only one can run
+  const [loop] = useState(() => createAnimationLoop(ANIMATION_DURATION));
+  // Current observer: an older one would draw again with old values
+  const observer = useRef(null);
   // Currency to deplay on y-axe the currency code
   const selectedCurrency = useSelector((state) =>
     state.currencies.find((c) => c.id == state.account.currency)
@@ -79,6 +82,8 @@ export default function MonthLineGraph({ values, isLoading = false, color }) {
         console.error(error);
       }
       // Listen at parent size Change
+      observer.current?.disconnect();
+      observer.current = resizeObserver;
       resizeObserver.observe(myRef?.current?.parentNode);
     },
     [array, animateLoading]
@@ -122,7 +127,16 @@ export default function MonthLineGraph({ values, isLoading = false, color }) {
     setAnimateLoading(isLoading);
   }, [isLoading]);
 
+  useEffect(() => {
+    return () => {
+      loop.stop();
+      timer.forEach((id) => clearTimeout(id));
+      observer.current?.disconnect();
+    };
+  }, []);
+
   const draw = (_svg) => {
+    loop.stop();
     // Remove content from svg to draw again
     _svg.selectAll("*").remove();
     _svg?.node()?.parentNode?.querySelector(".tooltip")?.remove();
@@ -497,22 +511,13 @@ export default function MonthLineGraph({ values, isLoading = false, color }) {
 
       // If loading, we start the animation
       if (animateLoading) {
-        // Define sa const for recursive call
-        const animate = () => {
-          if (myRef && myRef.current) {
-            values.forEach((_line) => {
-              _line?.line?.datum(generateLoadingValues());
-            });
-            var t0 = localGraph.transition().duration(ANIMATION_DURATION);
-            t0.selectAll(".line").attr("d", localLine);
-            setAnimation(setTimeout(animate, ANIMATION_DURATION));
-          }
-        };
-        animate();
-      } else {
-        if (animation) {
-          clearTimeout(animation);
-        }
+        loop.start(() => {
+          values.forEach((_line) => {
+            _line?.line?.datum(generateLoadingValues());
+          });
+          const t0 = localGraph.transition().duration(ANIMATION_DURATION);
+          t0.selectAll(".line").attr("d", localLine);
+        });
       }
     }
   };
