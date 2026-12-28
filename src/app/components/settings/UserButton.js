@@ -10,6 +10,7 @@ import Button from "@mui/material/Button";
 
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
+import ListItemButton from "@mui/material/ListItemButton";
 import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
 
@@ -29,6 +30,7 @@ import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import AccountSelector from "../accounts/AccountSelector";
 import SyncButton from "../accounts/SyncButton";
 import CurrencySelector from "../currency/CurrencySelector";
+import ThemeMenuItem from "./ThemeMenuItem";
 
 import AppActions from "../../actions/AppActions";
 import { gravatarUrl } from "../../utils/gravatar";
@@ -204,12 +206,13 @@ export default function UserButton({ direction = "bottom" }) {
       >
         {direction == "left" && (
           <>
-            <ListItem button onClick={(_) => toggleHideMode()}>
+            <ListItemButton onClick={toggleHideMode}>
               <ListItemIcon>
                 {isHideMode ? <Visibility /> : <VisibilityOff />}
               </ListItemIcon>
               <ListItemText primary={isHideMode ? "Show" : "Hide"} />
-            </ListItem>
+            </ListItemButton>
+            <ThemeMenuItem onSwitch={() => setOpen(false)} />
             <Divider />
           </>
         )}
@@ -257,12 +260,15 @@ export default function UserButton({ direction = "bottom" }) {
           )}
 
           {direction == "bottom" && (
-            <ListItem button onClick={(_) => toggleHideMode()}>
-              <ListItemIcon>
-                {isHideMode ? <Visibility /> : <VisibilityOff />}
-              </ListItemIcon>
-              <ListItemText primary={isHideMode ? "Show" : "Hide"} />
-            </ListItem>
+            <>
+              <ListItemButton onClick={toggleHideMode}>
+                <ListItemIcon>
+                  {isHideMode ? <Visibility /> : <VisibilityOff />}
+                </ListItemIcon>
+                <ListItemText primary={isHideMode ? "Show" : "Hide"} />
+              </ListItemButton>
+              <ThemeMenuItem onSwitch={() => setOpen(false)} />
+            </>
           )}
         </List>
       </Popover>

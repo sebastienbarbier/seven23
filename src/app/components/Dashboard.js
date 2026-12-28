@@ -72,8 +72,8 @@ export default function Dashboard(props) {
             return day.date <= now && day.date >= from;
           });
 
-          result.graph[0].color = theme.palette.numbers.red;
-          result.graph[1].color = theme.palette.numbers.blue;
+          result.graph[0].color = "var(--number-red-color)";
+          result.graph[1].color = "var(--number-blue-color)";
           setOpenTrend(false);
           setCalendar(calendar);
           setStatistics(result);

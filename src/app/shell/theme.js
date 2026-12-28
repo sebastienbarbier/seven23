@@ -33,3 +33,28 @@ export function appearanceWithColorScheme(appearance, colorScheme) {
   }
   return next;
 }
+
+/**
+ * After a choice made in the app, the shell can send its previous setting once more
+ * before it confirms the new one. Following it would flash the old colors.
+ */
+export function createChoiceGuard(delay = 2000, now = Date.now) {
+  let choice = null;
+  let until = 0;
+  return {
+    expect(colorScheme) {
+      choice = colorScheme;
+      until = now() + delay;
+    },
+    isOutdated(appearance) {
+      if (choice === null) {
+        return false;
+      }
+      if (appearance.colorScheme === choice || now() >= until) {
+        choice = null;
+        return false;
+      }
+      return true;
+    },
+  };
+}

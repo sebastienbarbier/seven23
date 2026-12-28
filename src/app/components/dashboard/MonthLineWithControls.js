@@ -69,7 +69,7 @@ function generateData(account, statistics, theme, range = "ALL") {
   let lineExpenses = {
     label: "Expenses",
     values: [],
-    color: theme.palette.numbers.red,
+    color: "var(--number-red-color)",
   };
 
   let lineIncomes = {
@@ -197,7 +197,7 @@ export default function MonthLineWithControls({
         <MonthLineGraph
           values={data}
           isLoading={!statistics || isConfidential || false}
-          color={theme.palette.text.secondary}
+          color="var(--text-secondary-color)"
         />
       </Box>
       {statistics?.graph && (

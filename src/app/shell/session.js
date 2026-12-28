@@ -2,9 +2,10 @@ import { shellui } from "@shellui/sdk";
 
 import { publishServerUrl } from "./hostServer";
 import { isPartialSession, isSignedIn } from "./sessionMessage";
-import { appearanceWithColorScheme } from "./theme";
+import { appearanceWithColorScheme, createChoiceGuard } from "./theme";
 
 let lastAppearance = null;
+const choiceGuard = createChoiceGuard();
 
 let shellReady = null;
 const tokenWaiters = new WeakSet();
@@ -147,7 +148,7 @@ export function subscribeShellTheme(onChange) {
   const apply = (data) => {
     const settings = data && data.payload ? data.payload.settings : null;
     const appearance = settings && settings.appearance;
-    if (!appearance) {
+    if (!appearance || choiceGuard.isOutdated(appearance)) {
       return;
     }
     lastAppearance = appearance;
@@ -170,6 +171,7 @@ export function publishColorScheme(colorScheme) {
   if (typeof window === "undefined" || window.parent === window) {
     return Promise.resolve(false);
   }
+  choiceGuard.expect(colorScheme);
   return ensureShell().then((embedded) => {
     if (!embedded) {
       return false;
