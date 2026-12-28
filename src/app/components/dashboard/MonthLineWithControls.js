@@ -75,7 +75,7 @@ function generateData(account, statistics, theme, range = "ALL") {
   let lineIncomes = {
     label: "Incomes",
     values: [],
-    color: "var(--primary-color)",
+    color: "var(--primary-text-color)",
   };
 
   while (begin.isBefore(end.endOf("day"))) {

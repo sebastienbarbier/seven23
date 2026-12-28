@@ -38,11 +38,11 @@ const StyledTab = styled((props) => (
   marginRight: theme.spacing(0),
   padding: "4px 8px",
   color: theme.palette.text.secondary,
-  opacity: 0.7,
+  opacity: theme.palette.mode === "dark" ? 0.85 : 0.7,
   minWidth: 46,
   minHeight: 46,
   "&.Mui-selected": {
-    color: theme.palette.primary.main,
+    color: "var(--primary-text-color)",
     opacity: 1,
   },
   "&.Mui-focusVisible": {

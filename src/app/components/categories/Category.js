@@ -50,7 +50,7 @@ export function Category(props) {
         }
 
         statistics.graph[0].color = theme.palette.numbers.red;
-        statistics.graph[1].color = theme.palette.categories.main;
+        statistics.graph[1].color = theme.palette.categories.text;
         setStatistics(statistics);
       })
       .catch((error) => {

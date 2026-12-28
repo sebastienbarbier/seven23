@@ -129,7 +129,7 @@ $animation-duration-nav: 300ms;
       overflow: hidden;
       // background-color: var(--background-color);
       color: var(--text-color);
-      background: var(--primary-color);
+      background: var(--frame-color);
       transition: background math.div(variables.$durationTitleHeaderContainer, 2) math.div(variables.$durationTitleHeaderContainer, 4);
 
       & > div {
@@ -163,6 +163,7 @@ $animation-duration-nav: 300ms;
 
         // Dekstop view
         @media screen and (min-width: variables.$smallScreen) {
+          background-color: var(--content-color);
           height: auto;
           margin: variables.$appGap variables.$appGap variables.$appGap 0;
           border-radius: variables.$radiusCorner;
@@ -173,7 +174,7 @@ $animation-duration-nav: 300ms;
             position: absolute;
             top: 0; left: 0; right: 0; bottom: 0;
             background: var(--primary-color);
-            opacity: variables.$layoutBackgroundOpacity;
+            opacity: var(--content-veil);
             transition: all 800ms;
           }
 

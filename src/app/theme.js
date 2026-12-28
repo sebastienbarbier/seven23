@@ -2,7 +2,7 @@ import { createTheme } from "@mui/material/styles";
 import { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 
-import { darktheme } from "./themes/dark";
+import { darkSurfaces, darktheme } from "./themes/dark";
 import { lighttheme } from "./themes/light";
 
 import { colorLuminance } from "./utils/colorLuminance";
@@ -60,6 +60,23 @@ const useTheme = () => {
               }),
             },
           },
+          MuiRadio: {
+            styleOverrides: {
+              root: ({ theme }) => ({
+                "&.Mui-checked": { color: theme.palette.primary[200] },
+              }),
+            },
+          },
+          MuiSwitch: {
+            styleOverrides: {
+              switchBase: ({ theme }) => ({
+                "&.Mui-checked": { color: theme.palette.primary[200] },
+                "&.Mui-checked + .MuiSwitch-track": {
+                  backgroundColor: theme.palette.primary[300],
+                },
+              }),
+            },
+          },
         }),
         // Safari/iOS WebKit bug: outlined label notch fails to expand (especially
         // in flex/Stack layouts), so the floating label overlaps the border.
@@ -72,11 +89,15 @@ const useTheme = () => {
                 transition: "none",
               },
             },
-            root: {
+            root: ({ theme: muiTheme }) => ({
               "&.Mui-focused > .MuiOutlinedInput-notchedOutline > legend": {
                 maxWidth: "none",
               },
-            },
+              ...(theme === "dark" && {
+                "&.Mui-focused:not(.Mui-error) > .MuiOutlinedInput-notchedOutline":
+                  { borderColor: muiTheme.palette.primary[300] },
+              }),
+            }),
           },
         },
         MuiFormControl: {
@@ -121,13 +142,24 @@ const useTheme = () => {
     themeObject.palette.primary = palette.primary;
     themeObject.palette.primary.main = palette.main;
 
+    // Light: the page is the paper with a veil of the section color, and the frame
+    // is that color. Dark: a veil is not visible, so each layer has its own color.
+    let frame = palette.main;
+    let content = themeObject.palette.background.paper;
+    if (theme === "dark") {
+      const surfaces = darkSurfaces(palette);
+      frame = surfaces.frame;
+      content = surfaces.page;
+      themeObject.palette.background.default = surfaces.page;
+      themeObject.palette.background.paper = surfaces.paper;
+      themeObject.palette.transparent.default = `${surfaces.page}00`;
+      themeObject.palette.transparent.paper = `${surfaces.paper}00`;
+    }
+
     setMuiTheme(themeObject);
 
     // Update safari header styling with primary main color
-    const darkMainColor = colorLuminance(
-      themeObject.palette.primary.main,
-      -0.2
-    );
+    const darkMainColor = colorLuminance(frame, -0.2);
 
     // Update meta theme-color for safar
     document
@@ -138,6 +170,12 @@ const useTheme = () => {
     const properties = {
       "--primary-color": themeObject.palette.primary.main,
       "--primary-color-background": darkMainColor,
+      "--primary-text-color": palette.text,
+      "--frame-color": frame,
+      "--content-color": content,
+      "--content-veil": theme === "dark" ? 0 : 0.07,
+      "--chart-label-opacity": theme === "dark" ? 0.8 : 0.4,
+      "--mobile-nav-veil": theme === "dark" ? "5%" : "12%",
       "--loading-color": themeObject.palette.divider,
       "--background-color": themeObject.palette.background.default,
       "--background-transparent": themeObject.palette.transparent.default,
