@@ -278,7 +278,7 @@ export default function MonthLineGraph({ values, isLoading = false, color }) {
         .call((g) =>
           g
             .selectAll(".tick text")
-            .attr("opacity", 0.4)
+            .style("opacity", "var(--chart-label-opacity)")
             .attr("x", 3)
             .attr("dy", -3)
         );

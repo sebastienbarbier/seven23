@@ -21,6 +21,21 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog-emoji/master/CHANGELOG.md
 -->
 
+## [3.0.3] - 2026-12-28
+
+### 🛠 Improvements
+
+- New colors for the dark theme. The frame around the app is a deep shade of the section color, and the page and the cards each have their own shade, so the cards stand out
+- In the dark theme, amounts, charts, calendars, selected tabs, switches and radio buttons use lighter colors
+
+### 🐛 Bug Fixes
+
+- Many labels were too faint to read in the dark theme, such as section titles, chart tabs, chart scales and dates
+
+### 📚 Documentation
+
+- New page about the colors of the light and dark themes, and how to change them
+
 ## [3.0.2] - 2026-12-28
 
 ### 🐛 Bug Fixes

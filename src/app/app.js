@@ -96,7 +96,7 @@ window.onerror = function (err) {
   clearTimeout(timer);
   document.documentElement.style.setProperty(
     "--html-background-color",
-    "var(--primary-color)"
+    "var(--frame-color)"
   );
 };
 

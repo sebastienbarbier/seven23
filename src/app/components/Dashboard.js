@@ -284,7 +284,7 @@ export default function Dashboard(props) {
             <Typography>
               <span
                 style={{
-                  color: theme.palette.transactions.main,
+                  color: theme.palette.transactions.text,
                   fontWeight: 400,
                   fontSize: "1.1em",
                   paddingRight: 2,
@@ -301,7 +301,7 @@ export default function Dashboard(props) {
             <Typography>
               <span
                 style={{
-                  color: theme.palette.changes.main,
+                  color: theme.palette.changes.text,
                   fontWeight: 400,
                   fontSize: "1.1em",
                   paddingRight: 2,
@@ -314,7 +314,7 @@ export default function Dashboard(props) {
             <Typography>
               <span
                 style={{
-                  color: theme.palette.categories.main,
+                  color: theme.palette.categories.text,
                   fontWeight: 400,
                   fontSize: "1.1em",
                   paddingRight: 2,

@@ -26,13 +26,16 @@ export default function CalendarGraph({
   monthsPerLine,
 }) {
   const theme = useTheme();
+  // On dark paper the busiest days need a lighter shade to stand out.
+  const mainColor =
+    theme.palette.mode === "dark"
+      ? theme.palette.primary[400]
+      : theme.palette.primary.main;
   const [animateLoading, setAnimateLoading] = useState(Boolean(isLoading));
   const selectedCurrency = useSelector((state) =>
     state.currencies.find((c) => c.id == state.account.currency)
   );
-  const [primaryColor, setPrimaryColor] = useState(
-    color || theme.palette.primary.main
-  );
+  const [primaryColor, setPrimaryColor] = useState(color || mainColor);
   const [array, setArray] = useState(values || []);
 
   const [timer] = useState([]);
@@ -94,8 +97,8 @@ export default function CalendarGraph({
   }, [isLoading]);
 
   useEffect(() => {
-    setPrimaryColor(color || theme.palette.primary.main);
-  }, [color, theme.palette.primary.main]);
+    setPrimaryColor(color || mainColor);
+  }, [color, mainColor]);
 
   const draw = (_svg) => {
     try {

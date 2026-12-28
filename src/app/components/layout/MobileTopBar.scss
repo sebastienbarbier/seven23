@@ -2,7 +2,7 @@
 @use "sass:math";
 
 .wrapper {
-    background: var(--primary-color);
+    background: var(--frame-color);
     border-radius: variables.$radiusCorner variables.$radiusCorner 0 0;
     overflow: hidden;
     transition: background math.div(variables.$durationTitleHeaderContainer, 2) math.div(variables.$durationTitleHeaderContainer, 4);
