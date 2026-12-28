@@ -1,4 +1,8 @@
-import { appearanceWithColorScheme, resolvedColorMode } from "./theme";
+import {
+  appearanceWithColorScheme,
+  resolvedColorMode,
+  createChoiceGuard,
+} from "./theme";
 
 test("explicit Shellui schemes win over the resolved mode", () => {
   expect(resolvedColorMode({ colorScheme: "dark", mode: "light" })).toBe(
@@ -36,5 +40,32 @@ test("publishing a scheme keeps the Shellui theme name", () => {
     colorScheme: "light",
     mode: "light",
     colors: { a: 1 },
+  });
+});
+
+describe("createChoiceGuard", () => {
+  const dark = { colorScheme: "dark" };
+  const system = { colorScheme: "system" };
+
+  it("follows the shell when nothing was chosen in the app", () => {
+    expect(createChoiceGuard().isOutdated(system)).toBe(false);
+  });
+
+  it("ignores the previous setting until the shell confirms the choice", () => {
+    const guard = createChoiceGuard();
+    guard.expect("dark");
+    expect(guard.isOutdated(system)).toBe(true);
+    expect(guard.isOutdated(dark)).toBe(false);
+    expect(guard.isOutdated(system)).toBe(false);
+  });
+
+  it("follows the shell again when it never confirms", () => {
+    let time = 0;
+    const guard = createChoiceGuard(2000, () => time);
+    guard.expect("dark");
+    time = 1999;
+    expect(guard.isOutdated(system)).toBe(true);
+    time = 2000;
+    expect(guard.isOutdated(system)).toBe(false);
   });
 });

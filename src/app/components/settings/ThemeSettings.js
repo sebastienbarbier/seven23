@@ -8,16 +8,12 @@ import ListSubheader from "@mui/material/ListSubheader";
 import Switch from "@mui/material/Switch";
 
 import AppActions from "../../actions/AppActions";
-import UserActions from "../../actions/UserActions";
+import { useThemeSwitch } from "../../hooks/useThemeSwitch";
 
 export default function ThemeSettings() {
   const dispatch = useDispatch();
-  const theme = useSelector((state) => state.app.theme);
+  const { theme, switchTheme } = useThemeSwitch();
   const isConfidential = useSelector((state) => state.app.isConfidential);
-
-  const _switchTheme = () => {
-    dispatch(UserActions.setTheme(theme === "dark" ? "light" : "dark"));
-  };
 
   const _switchVisibility = () => {
     dispatch(AppActions.setConfidential(!isConfidential));
@@ -27,13 +23,13 @@ export default function ThemeSettings() {
     <div className="layout_content wrapperMobile">
       <List className="wrapperMobile">
         <ListSubheader disableSticky={true}>Theme</ListSubheader>
-        <ListItemButton onClick={() => _switchTheme()}>
+        <ListItemButton onClick={switchTheme}>
           <ListItemText primary="Dark mode" />
           <ListItemSecondaryAction>
             <Switch
               edge="end"
               onClick={(event) => event.stopPropagation()}
-              onChange={_switchTheme}
+              onChange={switchTheme}
               checked={theme === "dark"}
             />
           </ListItemSecondaryAction>

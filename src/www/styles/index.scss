@@ -24,6 +24,7 @@ html {
   --content-color: white;
   --content-veil: 0.07;
   --chart-label-opacity: 0.4;
+  --text-secondary-color: rgba(0, 0, 0, 0.6);
   --mobile-nav-veil: 12%;
   --paper-color: white;
   --paper-transparent: white;
@@ -62,4 +63,34 @@ a {
   padding-bottom: 70px;
   text-align: center;
   width: 100%;
+}
+
+// A change of theme opens in a circle from the button. See utils/themeReveal.js.
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  z-index: 1;
+  animation: theme-reveal 0.4s ease-in-out forwards;
+}
+
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0% at var(--reveal-x, 50%) var(--reveal-y, 50%));
+    opacity: 0.7;
+  }
+  to {
+    clip-path: circle(150% at var(--reveal-x, 50%) var(--reveal-y, 50%));
+    opacity: 1;
+  }
+}
+
+.theme-reveal,
+.theme-reveal *,
+.theme-reveal *::before,
+.theme-reveal *::after {
+  transition: none !important;
 }

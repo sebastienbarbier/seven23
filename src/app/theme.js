@@ -181,6 +181,7 @@ const useTheme = () => {
       "--background-transparent": themeObject.palette.transparent.default,
       "--divider-color": themeObject.palette.divider,
       "--text-color": themeObject.palette.text.primary,
+      "--text-secondary-color": themeObject.palette.text.secondary,
       "--paper-color": themeObject.palette.background.paper,
       "--paper-transparent": themeObject.palette.transparent.paper,
       "--cardheader-color": themeObject.palette.cardheader,

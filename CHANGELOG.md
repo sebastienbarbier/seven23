@@ -23,6 +23,16 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 
 ## [Unreleased]
 
+### ✨ Feature
+
+- On a computer, a button in the side bar switches between the light and dark themes. The new theme opens in a circle from the button, also from the settings
+
+### 🐛 Bug Fixes
+
+- Charts and calendars take the new colors as soon as the theme changes. They kept the old ones until the next loading
+- The old theme no longer flashes for a moment after a change of theme
+- On a phone, the side bar made for computers is no longer reachable with a keyboard or a screen reader
+
 ### 🏗 Chore
 
 - Update dependencies to their latest compatible versions

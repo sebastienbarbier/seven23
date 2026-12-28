@@ -1,6 +1,6 @@
 # Theme and colors
 
-Seven23 has a light and a dark theme. The app follows the Shellui appearance setting (light, dark, or system), and people can switch it in **Settings > Theme**.
+Seven23 has a light and a dark theme. The app follows the Shellui appearance setting (light, dark, or system), and people can switch it with the button of the side bar on a computer, or in **Settings > Theme**.
 
 ## Files
 
@@ -36,6 +36,12 @@ The app has three layers. Use these CSS variables instead of a fixed color:
 In the light theme, the frame is the section color and the page is the paper color with a light veil of the section color. In the dark theme, `darkSurfaces` computes the three layers from the section color, and each card is lighter than the page behind it.
 
 Other useful variables are `--primary-color` (same as `main`), `--primary-text-color` (same as `text`), `--text-color`, `--divider-color`, and `--number-red-color`, `--number-green-color`, `--number-blue-color`, `--number-yellow-color` for amounts.
+
+## Switching
+
+`useThemeSwitch` gives the current theme and a click handler. The handler uses `themeReveal`, which opens the new theme in a circle from the clicked element with the View Transitions API. The colors change at once when the browser does not have it, or when the user asked for less motion.
+
+Charts drawn with d3 are not redrawn when the theme changes. Give them CSS variables, or add the computed color to the dependencies of `useD3`.
 
 ## Changing a color
 

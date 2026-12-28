@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, useParams } from "react-router-dom";
 
-import { useTheme } from "@mui/material/styles";
-
 import Box from "@mui/material/Box";
 
 import ExpandMore from "@mui/icons-material/ExpandMore";
@@ -30,7 +28,6 @@ export function Category(props) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const params = useParams();
-  const theme = useTheme();
 
   const [menu, setMenu] = useState(null);
   const [category, setCategory] = useState(null);
@@ -49,8 +46,8 @@ export function Category(props) {
           setTransactions(statistics.transactions);
         }
 
-        statistics.graph[0].color = theme.palette.numbers.red;
-        statistics.graph[1].color = theme.palette.categories.text;
+        statistics.graph[0].color = "var(--number-red-color)";
+        statistics.graph[1].color = "var(--primary-text-color)";
         setStatistics(statistics);
       })
       .catch((error) => {
