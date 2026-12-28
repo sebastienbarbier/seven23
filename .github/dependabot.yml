@@ -8,9 +8,23 @@ updates:
       interval: "weekly"
     open-pull-requests-limit: 5
     groups:
+      # Major versions, and Shellui while it is 0.x, come one by one: they can need
+      # changes here, and must not block the small updates.
       npm-dependencies:
         patterns:
           - "*"
+        exclude-patterns:
+          - "@shellui/*"
+        update-types:
+          - "minor"
+          - "patch"
+      shellui:
+        patterns:
+          - "@shellui/*"
+    ignore:
+      # workbox-build 7 needs Babel 7
+      - dependency-name: "@babel/*"
+        update-types: ["version-update:semver-major"]
 
   # Python dependencies used to build the documentation
   - package-ecosystem: "pip"

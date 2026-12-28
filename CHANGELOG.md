@@ -21,6 +21,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog-emoji/master/CHANGELOG.md
 -->
 
+## [Unreleased]
+
+### 🏗 Chore
+
+- Update dependencies to their latest compatible versions
+- Dependabot groups the small updates, and opens a separate pull request for each major version and for Shellui
+- Tests run on Dependabot pull requests without the Cypress record key
+
 ## [3.0.3] - 2026-12-28
 
 ### 🛠 Improvements
