@@ -29,6 +29,7 @@ Summary
    build
    documentation
    encryption
+   theme
    code_quality
    tests
    contribution

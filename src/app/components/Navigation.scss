@@ -241,7 +241,7 @@ aside.navigation {
       background: var(--paper-color);
       position: relative;
       pointer-events: auto;
-      background-image: linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12));
+      background-image: linear-gradient(rgba(255, 255, 255, var(--mobile-nav-veil)), rgba(255, 255, 255, var(--mobile-nav-veil)));
 
       @media screen and (max-width: variables.$smallScreen - 1px) {
         position: absolute;
