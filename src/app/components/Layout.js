@@ -2,7 +2,7 @@
  * In this file, we create a React component
  * which incorporates components provided by Material-UI.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   Outlet,
@@ -238,6 +238,11 @@ export default function Layout(props) {
     )
   );
 
+  // Without a session yet, a sync would fail. The first load brings the data.
+  const hasSession = useSelector((state) => Boolean(state.user.token));
+  const hasSessionRef = useRef(hasSession);
+  hasSessionRef.current = hasSession;
+
   useEffect(() => {
     moment.updateLocale("en", {
       week: {
@@ -263,7 +268,7 @@ export default function Layout(props) {
     function handleVisibilityChange() {
       if (!document[hidden]) {
         const minutes = moment().diff(moment(lastSync), "minutes");
-        if (autoSync && lastSync && minutes >= 60) {
+        if (hasSessionRef.current && autoSync && lastSync && minutes >= 60) {
           dispatch(ServerActions.sync());
         }
         const minutes_last_seen = moment().diff(moment(lastSeen), "minutes");

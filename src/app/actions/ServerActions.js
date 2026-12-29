@@ -26,6 +26,7 @@ import UserActions from "./UserActions";
 import { resolveShellui } from "../shell/config";
 import { hostServerUrl, publishServerUrl } from "../shell/hostServer";
 import { confirmServerLink, requestServerSwitch } from "../shell/serverSwitch";
+import { createSingleRun } from "../utils/singleRun";
 import { normalizeServerUrl } from "../utils/url";
 
 // Shared server process between init and connect.
@@ -48,6 +49,7 @@ const processData = (server, url = API_DEFAULT_URL) => {
 };
 
 let timer;
+const singleSync = createSingleRun();
 const ServerActions = {
   connect: (url = API_DEFAULT_URL) => {
     return (dispatch, getState) => {
@@ -162,56 +164,66 @@ const ServerActions = {
     return (dispatch, getState) => {
       if (!force && !getState().server.isLogged) {
         return dispatch(AccountsActions.refreshAccount());
-      } else if (!getState().state.isSyncing) {
-        dispatch({
-          type: SERVER_SYNC,
-        });
-        return Promise.all([
-          dispatch(UserActions.refreshNomadlist()),
-          dispatch(AccountsActions.sync()),
-        ])
-          .then(() => {
-            return Promise.all([
-              dispatch(ServerActions.init()),
-              dispatch(UserActions.fetchProfile()),
-              dispatch(CurrenciesActions.sync()),
-              dispatch(CategoriesActions.sync()),
-            ])
-              .then(() => {
-                return dispatch(ChangesActions.sync());
-              })
-              .then(() => {
-                return dispatch(TransactionsActions.sync());
-              })
-              .then((_) => {
-                return dispatch({
-                  type: SERVER_SYNCED,
-                });
-              });
-          })
-          .catch((exception) => {
-            if (getState().state.isLogging) {
-              dispatch({
-                type: USER_LOGOUT,
-              });
-            } else {
-              console.error(exception);
-              dispatch({
-                type: SERVER_ERROR,
-              });
-              // The first load is forced, and its caller shows the failure.
-              if (!force) {
-                dispatch({
-                  type: SNACKBAR,
-                  snackbar: {
-                    message: "Server sync just failed. Please try again later.",
-                  },
-                });
-              }
-            }
-            return false;
-          });
       }
+      return singleSync({
+        task: () => dispatch(ServerActions.runSync(force)),
+        isRunning: () => getState().state.isSyncing,
+        insist: force,
+      });
+    };
+  },
+
+  /** Use `sync`, which never runs two at once. Resolves with `false` on failure. */
+  runSync: (force) => {
+    return (dispatch, getState) => {
+      dispatch({
+        type: SERVER_SYNC,
+      });
+      return dispatch(AccountsActions.sync())
+        .then(() => {
+          return Promise.all([
+            dispatch(ServerActions.init()),
+            dispatch(UserActions.fetchProfile()),
+            dispatch(CurrenciesActions.sync()),
+            dispatch(CategoriesActions.sync()),
+          ]);
+        })
+        .then(() => {
+          return dispatch(ChangesActions.sync());
+        })
+        .then(() => {
+          return dispatch(TransactionsActions.sync());
+        })
+        .then(() => {
+          const result = dispatch({
+            type: SERVER_SYNCED,
+          });
+          // Nomads is another service: never wait for it, nor fail with it.
+          dispatch(UserActions.refreshNomadlist()).catch(() => {});
+          return result;
+        })
+        .catch((exception) => {
+          if (getState().state.isLogging) {
+            dispatch({
+              type: USER_LOGOUT,
+            });
+          } else {
+            console.error(exception);
+            dispatch({
+              type: SERVER_ERROR,
+            });
+            // The first load is forced, and its caller shows the failure.
+            if (!force) {
+              dispatch({
+                type: SNACKBAR,
+                snackbar: {
+                  message: "Server sync just failed. Please try again later.",
+                },
+              });
+            }
+          }
+          return false;
+        });
     };
   },
 
