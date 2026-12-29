@@ -32,7 +32,7 @@
   "private": true,
   "devDependencies": {
     "@babel/cli": "^7.29.20",
-    "@babel/core": "^7.29.20",
+    "@babel/core": "^7.29.21",
     "@babel/eslint-parser": "^7.29.20",
     "@babel/plugin-transform-arrow-functions": "^7.29.17",
     "@babel/plugin-transform-class-properties": "^7.29.17",
@@ -72,7 +72,7 @@
     "start-server-and-test": "^3.0.13",
     "style-loader": "^4.0.0",
     "stylelint": "^18.3.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "url-loader": "^4.1.1",
     "vite": "^6.4.6",
     "webpack": "^5.114.4",
