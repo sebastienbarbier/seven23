@@ -34,7 +34,8 @@ jobs:
           install-command: npm install
           runTests: true
           start: npm run serve:build http://127.0.0.1:8080
-          record: true
+          # Dependabot does not receive the record key: test without recording there.
+          record: ${{ secrets.CYPRESS_RECORD_KEY != '' }}
           config-file: ./cypress/config/cypress.production.config.js
         env:
           CYPRESS_RECORD_KEY: ${{ secrets.CYPRESS_RECORD_KEY }}

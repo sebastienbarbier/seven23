@@ -126,10 +126,6 @@ aside.navigation {
   }
 
   nav {
-    @media screen and (max-width: variables.$smallScreen - 1px) {
-      display: none;
-    }
-
     display: flex;
     flex-direction: column;
     justify-content:  space-between;
@@ -146,6 +142,11 @@ aside.navigation {
     bottom: 0;
     left: 0;
     width: 80px;
+
+    // After "display: flex", which would win otherwise
+    @media screen and (max-width: variables.$smallScreen - 1px) {
+      display: none;
+    }
 
     // Custom color for trail with white
     .button {

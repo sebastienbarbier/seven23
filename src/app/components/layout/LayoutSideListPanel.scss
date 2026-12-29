@@ -15,7 +15,7 @@
       flex-direction: row;
 
       padding: variables.$layoutGap variables.$layoutGap;
-      gap: 26px;
+      gap: variables.$layoutGap;
     }
 
     .sidePanel, .outlet {

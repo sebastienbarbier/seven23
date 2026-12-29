@@ -32,7 +32,6 @@ import ServerActions from "./ServerActions";
 import {
   SHELL_OTHER_USER,
   SHELL_SESSION,
-  SHELL_SIGNED_OUT,
   SNACKBAR,
   UPDATE_ENCRYPTION,
   USER_CHANGE_THEME,
@@ -78,9 +77,8 @@ var UserActions = {
     return (dispatch, getState) => {
       return loadSession().then((session) => {
         if (!session || !session.token) {
-          if (getState().server.isLogged) {
-            dispatch({ type: SHELL_SIGNED_OUT });
-          }
+          // Not signed out: the shell also has no token offline, or while it renews
+          // the session. `onSessionEnd` tells when the session is really over.
           dispatch({ type: SHELL_SESSION, token: null });
           return null;
         }
@@ -533,16 +531,17 @@ var UserActions = {
                       if (profile) {
                         dispatch(AccountsActions.sync())
                           .then((accounts) => {
-                            // If after init user has no account, we redirect ot create one.
+                            // The session works and the accounts are known: signed in,
+                            // whatever happens to the rest of the data.
+                            dispatch({
+                              type: USER_LOGIN,
+                            });
                             dispatch(ServerActions.sync(true))
                               .then((result) => {
                                 if (result === false) {
                                   reject(new Error("The first sync failed."));
                                   return;
                                 }
-                                dispatch({
-                                  type: USER_LOGIN,
-                                });
                                 resolve();
                               })
                               .catch((exception) => {
@@ -607,7 +606,7 @@ var UserActions = {
           ) {
             lastSynced = getState().user.socialNetworks.nomadlist.lastSynced;
           }
-          if (!force && new Date() - new Date(lastSynced) < 100 * 60 * 15) {
+          if (!force && new Date() - new Date(lastSynced) < 1000 * 60 * 15) {
             resolve();
           } else {
             axios({

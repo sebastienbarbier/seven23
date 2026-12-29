@@ -35,10 +35,12 @@ export default function CalendarGraph({
   const selectedCurrency = useSelector((state) =>
     state.currencies.find((c) => c.id == state.account.currency)
   );
-  const [primaryColor, setPrimaryColor] = useState(color || mainColor);
+  const primaryColor = color || mainColor;
   const [array, setArray] = useState(values || []);
 
   const [timer] = useState([]);
+  // Current observer: an older one would draw again with the old colors
+  const observer = useRef(null);
 
   // Used to disable random click event on touch with iPhone
   let [isTouching] = useState(false);
@@ -76,9 +78,12 @@ export default function CalendarGraph({
         }
       }
       // Listen at parent size Change
+      observer.current?.disconnect();
+      observer.current = resizeObserver;
       resizeObserver.observe(myRef?.current?.parentNode);
     },
-    [array, animateLoading, values]
+    // The shades of the cells are computed, so a new color needs a new drawing
+    [array, animateLoading, values, primaryColor]
   );
 
   useEffect(() => {
@@ -95,10 +100,6 @@ export default function CalendarGraph({
   useEffect(() => {
     setAnimateLoading(isLoading);
   }, [isLoading]);
-
-  useEffect(() => {
-    setPrimaryColor(color || mainColor);
-  }, [color, mainColor]);
 
   const draw = (_svg) => {
     try {
@@ -318,7 +319,7 @@ export default function CalendarGraph({
       .attr("y", -5)
       .attr("font-weight", "bold")
       .attr("text-anchor", "end")
-      .attr("fill", (i) => d3.color(theme.palette.text.secondary))
+      .attr("fill", "var(--text-secondary-color)")
       .text(([key]) => key);
 
     // Display M, T, W, T, F, S, S for a year
@@ -332,7 +333,7 @@ export default function CalendarGraph({
       .attr("y", (i) => (countDay(i) + 0.5) * cellSize)
       .attr("dy", "0.31em")
       .text(formatDay)
-      .attr("fill", (i) => d3.color(theme.palette.text.secondary));
+      .attr("fill", "var(--text-secondary-color)");
 
     // FOR EACH CELL WITHIN A YEAR
     // Loop for each cell within a year container
@@ -437,7 +438,7 @@ export default function CalendarGraph({
       .filter((d, i) => i)
       .append("path")
       .attr("fill", "none")
-      .attr("stroke", d3.color(theme.palette.background.paper)) // "#fff"
+      .attr("stroke", "var(--paper-color)") // "#fff"
       .attr("stroke-width", 3)
       .attr("d", (t, forloop_counter) => {
         // Warning, t is the second month of the year
@@ -510,7 +511,7 @@ export default function CalendarGraph({
           return formatMonth(d);
         }
       })
-      .attr("fill", (i) => d3.color(theme.palette.text.secondary));
+      .attr("fill", "var(--text-secondary-color)");
 
     return Object.assign(svg.node(), { scales: { color } });
   }

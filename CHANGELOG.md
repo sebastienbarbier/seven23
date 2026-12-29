@@ -21,6 +21,30 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog-emoji/master/CHANGELOG.md
 -->
 
+## [3.1.0] - 2026-12-29
+
+### ✨ Feature
+
+- The menu of the avatar switches between the light and dark themes, on a computer and on a phone. The new theme opens in a circle from the click, also from the settings
+
+### 🛠 Improvements
+
+- On a computer, the margin around the app and the padding of the pages are smaller, to leave more room for the content
+
+### 🐛 Bug Fixes
+
+- Opening the app could show "You are signed in, but your data could not be loaded", and settings that looked signed out until the next reload. It happened when an automatic sync was already running, or when Nomads did not answer
+- Nomads trips are refreshed after a sync, every 15 minutes at most, and a failure there no longer stops the sync
+- Charts and calendars take the new colors as soon as the theme changes. They kept the old ones until the next loading
+- The old theme no longer flashes for a moment after a change of theme
+- On a phone, the side bar made for computers is no longer reachable with a keyboard or a screen reader
+
+### 🏗 Chore
+
+- Update dependencies to their latest compatible versions
+- Dependabot groups the small updates, and opens a separate pull request for each major version and for Shellui
+- Tests run on Dependabot pull requests without the Cypress record key
+
 ## [3.0.3] - 2026-12-28
 
 ### 🛠 Improvements
