@@ -27,6 +27,10 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 
 - The menu of the avatar switches between the light and dark themes, on a computer and on a phone. The new theme opens in a circle from the click, also from the settings
 
+### 🛠 Improvements
+
+- On a computer, the margin around the app and the padding of the pages are smaller, to leave more room for the content
+
 ### 🐛 Bug Fixes
 
 - Charts and calendars take the new colors as soon as the theme changes. They kept the old ones until the next loading
