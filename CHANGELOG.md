@@ -21,6 +21,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog-emoji/master/CHANGELOG.md
 -->
 
+## [3.1.1] - 2026-12-29
+
+### 🏗 Chore
+
+- Update Shellui to 0.11, Vite to 8, webpack-cli to 8, TypeScript to 7.1 and Babel to 7.29.21
+- Fix the security alerts of `domutils`, a package used only to build the app
+
 ## [3.1.0] - 2026-12-29
 
 ### ✨ Feature
