@@ -1,6 +1,6 @@
 {
   "name": "seven23",
-  "version": "3.0.3",
+  "version": "3.1.0",
   "description": "seven23",
   "scripts": {
     "start": "webpack serve --config webpack-dev-server.config.js",
