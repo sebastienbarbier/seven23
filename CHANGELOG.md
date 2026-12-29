@@ -27,6 +27,7 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 
 - Update Shellui to 0.11, Vite to 8, webpack-cli to 8, TypeScript to 7.1 and Babel to 7.29.21
 - Fix the security alerts of `domutils`, a package used only to build the app
+- The browser tests run on GitHub Actions only, without the Cypress cloud service
 
 ## [3.1.0] - 2026-12-29
 
