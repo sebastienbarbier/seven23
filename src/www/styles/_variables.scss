@@ -4,9 +4,10 @@ $smallScreen: 896px;
 $mediumScreen: 1112px;
 
 $radiusCorner: 14px;
-$layoutGap: 26px;
+// Padding of the pages, and space between their blocks.
+$layoutGap: 18px;
 // Primary color left visible around the app on desktop.
-$appGap: 12px;
+$appGap: 8px;
 $layoutBackgroundOpacity: 0.07;
 
 $durationTitleHeaderContainer: 0.4s;
