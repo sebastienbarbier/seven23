@@ -2,7 +2,6 @@ const { defineConfig } = require('cypress')
 
 module.exports = defineConfig({
   host: 'http://localhost:8000',
-  projectId: 'sutkxf',
   numTestsKeptInMemory: 1,
   video: true,
   defaultCommandTimeout: 15000,
