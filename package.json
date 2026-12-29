@@ -44,7 +44,7 @@
     "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "^4.3.5",
-    "@vitejs/plugin-react": "^4.7.0",
+    "@vitejs/plugin-react": "^6.4.0",
     "ajv": "^8.20.0",
     "babel-eslint": "^10.1.0",
     "babel-loader": "^10.1.1",
@@ -74,7 +74,7 @@
     "stylelint": "^18.3.0",
     "typescript": "^7.1.2",
     "url-loader": "^4.1.1",
-    "vite": "^6.4.6",
+    "vite": "^8.4.6",
     "webpack": "^5.114.4",
     "webpack-cli": "^8.0.0",
     "webpack-dev-server": "^6.4.1"
