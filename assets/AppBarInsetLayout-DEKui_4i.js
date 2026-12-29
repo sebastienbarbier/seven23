@@ -1,0 +1,1 @@
+import{AppBarLayout as e}from"./AppBarLayout-D3bqizvK.js";import{r}from"./index-BCYYcfr5.js";var n=r();function t(r){return n.jsx(e,{...r,variant:`inset`})}export{t as AppBarInsetLayout};

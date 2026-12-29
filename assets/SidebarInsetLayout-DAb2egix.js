@@ -1,0 +1,1 @@
+import{SidebarLayout as e}from"./SidebarLayout-B7G8j_Y6.js";import{r}from"./index-BCYYcfr5.js";var n=r();function t(r){return n.jsx(e,{...r,variant:`inset`})}export{t as SidebarInsetLayout};

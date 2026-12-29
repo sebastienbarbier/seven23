@@ -1,0 +1,1 @@
+function e(e){return new Worker(`/assets/webllm.worker--EAdr4nJ.js`,{name:e==null?void 0:e.name})}export{e as default};

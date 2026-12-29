@@ -17,44 +17,8 @@
       --shellui-app-height is also set in the package stylesheet; repeat it here
       so the shell is full viewport before that stylesheet loads.
     -->
-    <style>
-      * {
-        box-sizing: border-box;
-      }
-      :root {
-        --shellui-app-height: 100dvh;
-      }
-      html,
-      body {
-        margin: 0;
-        padding: 0;
-        height: calc(100% + env(safe-area-inset-top, 0px));
-        overflow: hidden;
-        background-color: var(--background, #ffffff);
-      }
-      #root {
-        position: fixed;
-        inset: 0;
-        height: var(--shellui-app-height);
-        overflow: hidden;
-        background-color: var(--background, #ffffff);
-      }
-      /*
-        Seven23 already clears the notch and home indicator inside the app
-        iframe (header margin, tab bar padding, scroll offset). Shellui's
-        fullscreen layout also pads the iframe with .shellui-fullscreen-safe
-        (safe-area plus 12px on top). On iPhone that stacked two gaps: a
-        host band around the iframe and the app's own insets. Keep the iframe
-        edge to edge and let the app paint its chrome.
-      */
-      .shellui-fullscreen-safe {
-        padding-top: 0 !important;
-        padding-right: 0 !important;
-        padding-bottom: 0 !important;
-        padding-left: 0 !important;
-      }
-    </style>
-    <script type="module" crossorigin src="/assets/index-BnEeq9-_.js"></script>
+    <style>*{box-sizing:border-box}:root{--shellui-app-height:100dvh}html,body{height:calc(100% + env(safe-area-inset-top,0px));background-color:var(--background,#fff);margin:0;padding:0;overflow:hidden}#root{height:var(--shellui-app-height);background-color:var(--background,#fff);position:fixed;top:0;bottom:0;left:0;right:0;overflow:hidden}.shellui-fullscreen-safe{padding:0!important}</style>
+    <script type="module" crossorigin src="/assets/index-BCYYcfr5.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/index-C2kzLxhB.css">
   </head>
   <body>
