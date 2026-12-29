@@ -162,7 +162,9 @@ const ServerActions = {
 
   sync: (force = false) => {
     return (dispatch, getState) => {
-      if (!force && !getState().server.isLogged) {
+      // Without a token, as when offline, changes wait on the device.
+      const canSync = getState().server.isLogged && getState().user.token;
+      if (!force && !canSync) {
         return dispatch(AccountsActions.refreshAccount());
       }
       return singleSync({

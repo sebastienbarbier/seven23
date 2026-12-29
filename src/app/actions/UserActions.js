@@ -32,7 +32,6 @@ import ServerActions from "./ServerActions";
 import {
   SHELL_OTHER_USER,
   SHELL_SESSION,
-  SHELL_SIGNED_OUT,
   SNACKBAR,
   UPDATE_ENCRYPTION,
   USER_CHANGE_THEME,
@@ -78,9 +77,8 @@ var UserActions = {
     return (dispatch, getState) => {
       return loadSession().then((session) => {
         if (!session || !session.token) {
-          if (getState().server.isLogged) {
-            dispatch({ type: SHELL_SIGNED_OUT });
-          }
+          // Not signed out: the shell also has no token offline, or while it renews
+          // the session. `onSessionEnd` tells when the session is really over.
           dispatch({ type: SHELL_SESSION, token: null });
           return null;
         }

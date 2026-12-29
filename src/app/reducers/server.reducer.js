@@ -9,7 +9,6 @@ import {
   SERVER_LAST_EDITED,
   SHELL_OTHER_USER,
   SHELL_SESSION_ENDED,
-  SHELL_SIGNED_OUT,
   SERVER_REMOVE,
   SERVER_SELECT,
   SERVER_SYNCED,
@@ -139,7 +138,6 @@ function server(state = initialState, action) {
         last_edited_tmp,
       });
     }
-    case SHELL_SIGNED_OUT:
     case SHELL_SESSION_ENDED:
     case SHELL_OTHER_USER:
       return Object.assign({}, state, {
