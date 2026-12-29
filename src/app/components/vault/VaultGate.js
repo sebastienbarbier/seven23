@@ -713,6 +713,8 @@ function OpeningScreen({ failed, onRetry }) {
   );
 }
 
+const RETRY_DELAY = 4000;
+
 export default function VaultGate() {
   const dispatch = useDispatch();
   const phase = useSelector((state) => state.vault.phase);
@@ -726,6 +728,7 @@ export default function VaultGate() {
   );
   const synced = useRef(false);
   const prompted = useRef(false);
+  const retryTimer = useRef(null);
   // First load after an unlock: "loading", "error", or null when not shown.
   const [opening, setOpening] = useState(null);
 
@@ -743,7 +746,9 @@ export default function VaultGate() {
     }
   }, [shellAuthenticated]);
 
-  const load = (inFront) => {
+  // `retry` tries once more before it says anything: right after opening the app,
+  // the network may not be back yet.
+  const load = (inFront, retry = false) => {
     if (inFront) {
       setOpening("loading");
     }
@@ -753,6 +758,10 @@ export default function VaultGate() {
         console.error(exception);
         if (inFront) {
           setOpening("error");
+          return;
+        }
+        if (retry) {
+          retryTimer.current = setTimeout(() => load(false), RETRY_DELAY);
           return;
         }
         dispatch(
@@ -768,6 +777,7 @@ export default function VaultGate() {
   // Before the browser paints: the welcome screen must not show in between.
   useLayoutEffect(() => {
     if (!shellAuthenticated) {
+      clearTimeout(retryTimer.current);
       prompted.current = false;
       setOpening(null);
       return;
@@ -780,7 +790,7 @@ export default function VaultGate() {
     }
     synced.current = true;
     // With accounts already on screen, a reload refreshes them quietly.
-    load(prompted.current || !hasAccount);
+    load(prompted.current || !hasAccount, true);
   }, [shellAuthenticated, phase]);
 
   const done = () => {};

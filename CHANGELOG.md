@@ -33,6 +33,8 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 
 ### 🐛 Bug Fixes
 
+- Opening the app could show "You are signed in, but your data could not be loaded", and settings that looked signed out until the next reload. It happened when an automatic sync was already running, or when Nomads did not answer
+- Nomads trips are refreshed after a sync, every 15 minutes at most, and a failure there no longer stops the sync
 - Charts and calendars take the new colors as soon as the theme changes. They kept the old ones until the next loading
 - The old theme no longer flashes for a moment after a change of theme
 - On a phone, the side bar made for computers is no longer reachable with a keyboard or a screen reader
