@@ -4,6 +4,13 @@
 
 Fully manual budget app to track your expenses. Completely opensource, with privacy by design.
 
+<a href="https://app.seven23.io/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/transactions-dark.webp">
+    <img alt="Transactions of a month in Seven23, with the balance and the spending per category" src="docs/images/transactions-light.webp">
+  </picture>
+</a>
+
 - [Seven23 official website](https://seven23.io/)
 - [Web application](https://app.seven23.io/)
 - [Documentation](https://seven23.readthedocs.io/en/latest/)
@@ -13,8 +20,6 @@ Fully manual budget app to track your expenses. Completely opensource, with priv
 
 App can run on device, **no account needed**, but need a server instance to sync and backup your data. 
 Server code is also open source and available as a separate repository: [seven23_server](https://github.com/sebastienbarbier/seven23_server).
-
-![Seven23 Screenshot](https://cellar-c2.services.clever-cloud.com/cdn.seven23.io/static/images/transactions-light.png)
 
 
 ## Quickstart
