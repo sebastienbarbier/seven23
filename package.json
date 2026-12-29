@@ -1,14 +1,14 @@
 {
   "name": "seven23",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "description": "seven23",
   "scripts": {
     "start": "webpack serve --config webpack-dev-server.config.js",
     "test": "npx jest --coverage",
     "test:watch": "npx jest --coverage --watch",
-    "start:host": "vite --config host/vite.config.js",
-    "build": "webpack --config webpack-production.config.js && vite build --config host/vite.config.js && node scripts/build-host-sw.js && cp build/index.html build/404.html && cp build/index.html build/401.html",
-    "build:no-progress": "webpack --config webpack-production.config.js && vite build --config host/vite.config.js && node scripts/build-host-sw.js && cp build/index.html build/404.html && cp build/index.html build/401.html",
+    "start:host": "vite --config host/vite.config.mjs",
+    "build": "webpack --config webpack-production.config.js && vite build --config host/vite.config.mjs && node scripts/build-host-sw.js && cp build/index.html build/404.html && cp build/index.html build/401.html",
+    "build:no-progress": "webpack --config webpack-production.config.js && vite build --config host/vite.config.mjs && node scripts/build-host-sw.js && cp build/index.html build/404.html && cp build/index.html build/401.html",
     "serve:build": "npx http-server ./build -s -H localhost -p 8080 ",
     "backend": "docker run --env-file ./.env -p 8000:8000 -t -i sebastienbarbier/seven23",
     "format": "prettier --trailing-comma es5 --write '{src,__{tests,mocks}__}/**/*.js' --plugin=prettier-plugin-organize-imports --check",
@@ -127,6 +127,8 @@
   "overrides": {
     "css-what": "^8.1.0",
     "domutils": "^4.1.2",
+    "css-select": "^7.0.0",
+    "htmlparser2": "^12.0.0",
     "workbox-build": {
       "glob": "^14.0.9"
     },
