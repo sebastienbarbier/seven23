@@ -42,12 +42,12 @@ window.addEventListener("message", (event) => {
   const accepted = window.confirm(
     "Switch Seven23 to " +
       url +
-      "? Only accept a server you trust. You will sign in to that server, and it will receive your data.",
+      "? Only accept a server you trust. You will sign in to that server, and it will receive your data."
   );
   if (!accepted) {
     event.source.postMessage(
       { source: "seven23-host", type: "server-declined", url },
-      window.location.origin,
+      window.location.origin
     );
     return;
   }
