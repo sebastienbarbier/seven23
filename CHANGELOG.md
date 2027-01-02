@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog-emoji/master/CHANGELOG.md
 -->
 
+## [Unreleased]
+
+### 🐛 Bug Fixes
+
+- Opening the app no longer flashes a white screen before the blue loading screen
+
 ## [3.1.1] - 2026-12-29
 
 ### 🏗 Chore

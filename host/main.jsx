@@ -12,6 +12,9 @@ import {
 import { downloadText } from "../src/app/utils/saveFile.js";
 import { enableOfflineHost } from "./offline.js";
 import { installSessionKeeper } from "./session.js";
+import { hideHostSplash, startHostSplashHandoff } from "./splashHandoff.js";
+
+startHostSplashHandoff(document);
 
 window.addEventListener("message", (event) => {
   if (!isSameOriginMessage(event)) {
@@ -54,16 +57,21 @@ window.addEventListener("message", (event) => {
 });
 
 async function boot() {
-  const { shell, serverUrl } = await loadHostConfig();
-  window.__SEVEN23_SHELLUI_CONFIG__ = shell;
-  sessionStorage.setItem(HOST_BOOTED_KEY, serverUrl);
-  installLoginBridge();
-  await installSessionKeeper(shell.backend.url);
-  if (import.meta.env.PROD) {
-    enableOfflineHost(window.localStorage);
+  try {
+    const { shell, serverUrl } = await loadHostConfig();
+    window.__SEVEN23_SHELLUI_CONFIG__ = shell;
+    sessionStorage.setItem(HOST_BOOTED_KEY, serverUrl);
+    installLoginBridge();
+    await installSessionKeeper(shell.backend.url);
+    if (import.meta.env.PROD) {
+      enableOfflineHost(window.localStorage);
+    }
+    const { App } = await import("@shellui/core");
+    createRoot(document.getElementById("root")).render(<App />);
+  } catch (error) {
+    hideHostSplash(document);
+    throw error;
   }
-  const { App } = await import("@shellui/core");
-  createRoot(document.getElementById("root")).render(<App />);
 }
 
 const authReturn = classifyAuthReturn(window.location.href);
